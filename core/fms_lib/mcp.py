@@ -352,3 +352,9 @@ def serve(stdin: Any = None, stdout: Any = None) -> int:
             stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
             stdout.flush()
     return 0
+
+
+def main() -> int:
+    """Run the package-named MCP entry point used by registry and uvx clients."""
+
+    return serve()

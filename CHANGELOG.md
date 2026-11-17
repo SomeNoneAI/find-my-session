@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-17
+
+### Fixed
+
+- Added a package-named `find-my-session` command that directly runs the MCP
+  stdio server. MCP registries and directories that construct launch commands
+  from the package name, including default `uvx` invocations, can now start the
+  server instead of failing to find an executable with that name. The `fms mcp`
+  invocation is unchanged.
+
 ## [0.2.0] - 2026-11-11
 
 ### Added

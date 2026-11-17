@@ -50,6 +50,7 @@ dev = [
 [project.scripts]
 fms = "fms_lib.cli:main"
 fms-ui = "fms_ui.server:main"
+find-my-session = "fms_lib.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/SomeNoneAI/find-my-session"

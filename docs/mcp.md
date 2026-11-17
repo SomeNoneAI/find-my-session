@@ -26,6 +26,22 @@ Claude Desktop (and other hosts with the same shape):
 }
 ```
 
+With `uv`, the package-named command starts the same server directly:
+
+```json
+{
+  "mcpServers": {
+    "find-my-session": {
+      "command": "uvx",
+      "args": ["find-my-session"]
+    }
+  }
+}
+```
+
+Running `find-my-session` in a terminal starts the stdio server and waits for
+protocol input; it is not an interactive CLI, so do not type commands into it.
+
 Any harness `FMS_<NAME>_HOME` overrides already in the host's environment
 apply as usual. The server is strictly read-only and makes no network
 requests.

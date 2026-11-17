@@ -76,7 +76,7 @@ agent 会自己选 harness，跑 `search` / `latest` / `show` / `prompts`，然�
 
 ### CLI 与 UI 命令
 
-`pipx install find-my-session` 会从 PyPI 安装 `fms` 与 `fms-ui` 两个命令。若要运行未发布的提交，改用 Git 安装：`pipx install git+https://github.com/SomeNoneAI/find-my-session.git`。用 `pipx upgrade find-my-session` 升级，用 `pipx uninstall find-my-session` 卸载。使用 `uv` 时，`uvx --from find-my-session fms ...` 可以直接运行 PyPI 版本而无需永久安装。
+`pipx install find-my-session` 会从 PyPI 安装 `fms`、`fms-ui` 与 `find-my-session` 三个命令。最后一个供 MCP 客户端和注册表按包名启动 MCP stdio server；人类用户日常使用 `fms` CLI。若要运行未发布的提交，改用 Git 安装：`pipx install git+https://github.com/SomeNoneAI/find-my-session.git`。用 `pipx upgrade find-my-session` 升级，用 `pipx uninstall find-my-session` 卸载。使用 `uv` 时，`uvx --from find-my-session fms ...` 可以直接运行 PyPI 版本而无需永久安装。
 
 ### 面向 agent：skill
 

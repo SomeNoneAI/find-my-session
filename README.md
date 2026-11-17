@@ -75,7 +75,7 @@ Twenty-two adapters are ready; one more is planned. Verified versions, surfaces,
 
 ### CLI and UI commands
 
-`pipx install find-my-session` installs the `fms` and `fms-ui` commands from PyPI. To run an unreleased commit, install from Git instead: `pipx install git+https://github.com/SomeNoneAI/find-my-session.git`. Use `pipx upgrade find-my-session` to upgrade or `pipx uninstall find-my-session` to remove them. With `uv`, `uvx --from find-my-session fms ...` runs the PyPI release without a permanent install.
+`pipx install find-my-session` installs the `fms`, `fms-ui`, and `find-my-session` commands from PyPI. The last is the MCP stdio server entry point for MCP clients and registries that launch packages by name; people use `fms` for the CLI. To run an unreleased commit, install from Git instead: `pipx install git+https://github.com/SomeNoneAI/find-my-session.git`. Use `pipx upgrade find-my-session` to upgrade or `pipx uninstall find-my-session` to remove them. With `uv`, `uvx --from find-my-session fms ...` runs the PyPI release without a permanent install.
 
 ### For agents: the skill
 

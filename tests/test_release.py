@@ -18,6 +18,7 @@ sys.path.insert(0, str(CORE_DIR))
 
 from fms_lib import __version__  # noqa: E402
 from fms_lib.cli import main as fms_main  # noqa: E402
+from fms_lib.mcp import main as mcp_main  # noqa: E402
 import fms_ui.server  # noqa: E402
 
 PYPROJECT = REPO_ROOT / "pyproject.toml"
@@ -55,6 +56,7 @@ class PackagingMetadataTests(unittest.TestCase):
         source = PYPROJECT.read_text(encoding="utf-8")
         self.assertIn('fms = "fms_lib.cli:main"', source)
         self.assertIn('fms-ui = "fms_ui.server:main"', source)
+        self.assertIn('find-my-session = "fms_lib.mcp:main"', source)
         self.assertIn('requires-python = ">=3.9"', source)
         self.assertIn('license = "MIT"', source)
         self.assertIn('license-files = ["LICENSE"]', source)
@@ -76,6 +78,7 @@ class PackagingMetadataTests(unittest.TestCase):
     def test_entry_points_resolve_to_callables(self) -> None:
         self.assertTrue(callable(fms_main))
         self.assertTrue(callable(fms_ui.server.main))
+        self.assertTrue(callable(mcp_main))
 
 
 @unittest.skipUnless(
@@ -143,6 +146,7 @@ class WheelBuildTests(unittest.TestCase):
                 entry_points = archive.read(entry_points_name).decode("utf-8")
                 self.assertIn("fms = fms_lib.cli:main", entry_points)
                 self.assertIn("fms-ui = fms_ui.server:main", entry_points)
+                self.assertIn("find-my-session = fms_lib.mcp:main", entry_points)
 
     def test_wheel_build_leaves_no_repo_litter(self) -> None:
         self.assertFalse((REPO_ROOT / "build").exists())

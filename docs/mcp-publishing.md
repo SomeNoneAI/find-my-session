@@ -57,5 +57,8 @@ Registry clients run the PyPI package without installing it:
 }
 ```
 
+The package-named entry point is also supported: use `"command": "uvx"` and
+`"args": ["find-my-session"]`. Both forms start the same stdio server.
+
 Local checkouts keep using `"command": "fms", "args": ["mcp"]`
 (see `docs/mcp.md`).
