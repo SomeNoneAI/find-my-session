@@ -67,6 +67,14 @@ agent 会自己选 harness，跑 `search` / `latest` / `show` / `prompts`，然�
 
 OpenCode 会话搜索与回读支持旧版和 V2 的 SQLite 消息表。
 
+### 已验证无法支持的 harness
+
+这些条目不是计划中的适配器，也不会出现在 `fms harnesses` 中。
+
+| Harness | 已实测端与版本 | 无法支持的原因 |
+| --- | --- | --- |
+| Gemini 桌面端 | Gemini macOS `1.150.3.1601` | 没有可读取的明文会话数据源：`ChatInfo2.store` 中的标题和消息正文使用 AES-GCM 加密，密钥由 Keychain 管理；`~/.gemini/tasks/` 只有任务工作区、备份和计划产物，没有完整转录。因此无法可靠恢复标题、用户提示词和接力摘要。该存储与 Gemini CLI、Antigravity 相互独立。 |
+
 ## 环境要求
 
 - Python 3.9 或更高版本；macOS 或 Linux。Python 3.9 已在上游停止维护，0.2 计划要求 3.10+（见 [ROADMAP.md](ROADMAP.md)）。

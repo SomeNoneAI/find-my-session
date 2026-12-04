@@ -66,6 +66,14 @@ Twenty-two adapters are ready; one more is planned. Verified versions, surfaces,
 
 OpenCode search and session digests read both legacy and V2 SQLite message tables.
 
+### Verified unsupported harnesses
+
+These are not planned adapters and do not appear in `fms harnesses`.
+
+| Harness | Verified surface | Why support is unavailable |
+| --- | --- | --- |
+| Gemini desktop | Gemini macOS `1.150.3.1601` | There is no readable plaintext session source: titles and message bodies in `ChatInfo2.store` are AES-GCM encrypted with a Keychain-managed key, while `~/.gemini/tasks/` contains task workspaces, backups, and plan artifacts but no complete transcript. Titles, human prompts, and handoff digests therefore cannot be recovered reliably. This store is separate from Gemini CLI and Antigravity. |
+
 ## Requirements
 
 - Python 3.9 or newer; macOS or Linux. Python 3.9 is end-of-life upstream and 0.2 is planned to require 3.10+ (see [ROADMAP.md](ROADMAP.md)).
