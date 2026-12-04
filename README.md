@@ -73,6 +73,8 @@ These are not planned adapters and do not appear in `fms harnesses`.
 | Harness | Verified surface | Why support is unavailable |
 | --- | --- | --- |
 | Gemini desktop | Gemini macOS `1.150.3.1601` | There is no readable plaintext session source: titles and message bodies in `ChatInfo2.store` are AES-GCM encrypted with a Keychain-managed key, while `~/.gemini/tasks/` contains task workspaces, backups, and plan artifacts but no complete transcript. Titles, human prompts, and handoff digests therefore cannot be recovered reliably. This store is separate from Gemini CLI and Antigravity. |
+| Trae | Trae macOS `3.6.13` | `ModularData/ai-agent/database.db` has no SQLite header and has approximately 8.0 entropy, consistent with encrypted storage. `session_memory_*.jsonl` files contain generated intent/action/outcome summaries rather than transcripts, so complete human prompts and assistant turns cannot be reconstructed. |
+| Trae CN | Trae CN macOS `3.4.17` | `ModularData/ai-agent/database.db` has the same encrypted shape. Available JSONL files are generated memory summaries or inbox routing records containing IDs and digests rather than message bodies; complete human prompts and assistant turns cannot be reconstructed. |
 
 ## Requirements
 

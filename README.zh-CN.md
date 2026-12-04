@@ -74,6 +74,8 @@ OpenCode 会话搜索与回读支持旧版和 V2 的 SQLite 消息表。
 | Harness | 已实测端与版本 | 无法支持的原因 |
 | --- | --- | --- |
 | Gemini 桌面端 | Gemini macOS `1.150.3.1601` | 没有可读取的明文会话数据源：`ChatInfo2.store` 中的标题和消息正文使用 AES-GCM 加密，密钥由 Keychain 管理；`~/.gemini/tasks/` 只有任务工作区、备份和计划产物，没有完整转录。因此无法可靠恢复标题、用户提示词和接力摘要。该存储与 Gemini CLI、Antigravity 相互独立。 |
+| Trae | Trae macOS `3.6.13` | `ModularData/ai-agent/database.db` 没有 SQLite 文件头，熵约为 8.0，符合加密存储特征。`session_memory_*.jsonl` 只是生成的意图、操作和结果摘要，不是会话转录，因此无法还原完整的用户提示词和助手回复。 |
+| Trae CN | Trae CN macOS `3.4.17` | `ModularData/ai-agent/database.db` 同样为加密形态。现有 JSONL 只是生成的记忆摘要，或仅含 ID 与摘要哈希的收件箱路由记录，不含消息正文，因此无法还原完整的用户提示词和助手回复。 |
 
 ## 环境要求
 

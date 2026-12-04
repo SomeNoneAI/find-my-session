@@ -31,16 +31,23 @@ class ProjectMetadataTests(unittest.TestCase):
             with self.subTest(harness=row["name"]):
                 self.assertIn("`%s`" % row["name"], matrix)
 
-    def test_compatibility_records_unreadable_trae_products(self) -> None:
+    def test_unsupported_trae_products_are_documented(self) -> None:
         matrix = (REPO_ROOT / "docs" / "compatibility.md").read_text(encoding="utf-8")
         self.assertIn("## Not supported harnesses", matrix)
         for name in ("trae", "trae-cn", "trae-bao"):
             with self.subTest(harness=name):
                 self.assertIn("`%s`" % name, matrix)
         self.assertIn("Trae 3.6.13", matrix)
-        self.assertIn("Trae CN 3.4.14", matrix)
+        self.assertIn("Trae CN 3.4.17", matrix)
         self.assertIn("Not supported", matrix)
-        self.assertIn("2026-11-04", matrix)
+        self.assertIn("2026-12-04", matrix)
+        self.assertIn("session_memory", matrix)
+        for name in ("README.md", "README.zh-CN.md"):
+            text = (REPO_ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(document=name):
+                self.assertIn("| Trae |", text)
+                self.assertIn("| Trae CN |", text)
+                self.assertIn("database.db", text)
 
     def test_readmes_link_compatibility_and_both_release_products(self) -> None:
         for name in ("README.md", "README.zh-CN.md"):
