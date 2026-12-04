@@ -41,6 +41,7 @@ def synthetic_environment(root: Path) -> dict:
         "FMS_QODER_CN_HOME": str(root / "qoder-cn-home"),
         "FMS_QODER_HOME": str(empty),
         "FMS_KIMI_CODE_HOME": str(empty),
+        "FMS_KIRO_HOME": str(empty),
         "FMS_ZCODE_HOME": str(empty),
         "FMS_CODEARTS_HOME": str(empty),
         "FMS_WORKBUDDY_HOME": str(empty),

@@ -238,6 +238,7 @@ from cursor_fixture import build_cursor_home  # noqa: E402
 from opencode_fixture import build_opencode_home  # noqa: E402
 from pi_fixture import build_pi_home  # noqa: E402
 from omp_fixture import build_omp_home  # noqa: E402
+from kiro_fixture import build_kiro_home  # noqa: E402
 from codebuddy_cn_fixture import build_codebuddy_cn_home  # noqa: E402
 
 FIXTURE_GEMINI_HOME = Path(__file__).resolve().parent / "fixtures" / "gemini-cli-home"
@@ -340,6 +341,9 @@ class FixtureTestCase(unittest.TestCase):
         cls.kimi_home = _copy_fixture_home(
             FIXTURE_KIMI_HOME, root / "kimi-home"
         )
+        cls.kiro_home = build_kiro_home(root / "kiro-home")
+        cls.empty_kiro_home = root / "empty-kiro-home"
+        cls.empty_kiro_home.mkdir()
         cls.zcode_home = build_zcode_home(root / "zcode-home")
         cls.zcode_app_db = cls.zcode_home / "v2" / "tasks-index.sqlite"
         cls.empty_zcode_home = root / "empty-zcode-home"
@@ -437,6 +441,7 @@ class FixtureTestCase(unittest.TestCase):
         home: Path = None,
         qoder_home: Path = None,
         kimi_home: Path = None,
+        kiro_home: Path = None,
         zcode_home: Path = None,
         codearts_home: Path = None,
         workbuddy_home: Path = None,
@@ -489,6 +494,7 @@ class FixtureTestCase(unittest.TestCase):
             "FMS_QODER_CN_HOME": str(home or self.home),
             "FMS_QODER_HOME": str(qoder_home or self.qoder_home),
             "FMS_KIMI_CODE_HOME": str(kimi_home or self.kimi_home),
+            "FMS_KIRO_HOME": str(kiro_home or self.kiro_home),
             "FMS_ZCODE_HOME": str(zcode_home or self.zcode_home),
             "FMS_CODEARTS_HOME": str(codearts_home or self.codearts_home),
             "FMS_WORKBUDDY_HOME": str(workbuddy_home or self.workbuddy_home),
@@ -553,6 +559,7 @@ class FixtureTestCase(unittest.TestCase):
         home: Path = None,
         qoder_home: Path = None,
         kimi_home: Path = None,
+        kiro_home: Path = None,
         zcode_home: Path = None,
         codearts_home: Path = None,
         workbuddy_home: Path = None,
@@ -587,6 +594,7 @@ class FixtureTestCase(unittest.TestCase):
             home=home,
             qoder_home=qoder_home,
             kimi_home=kimi_home,
+            kiro_home=kiro_home,
             zcode_home=zcode_home,
             codearts_home=codearts_home,
             workbuddy_home=workbuddy_home,

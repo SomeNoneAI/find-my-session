@@ -36,13 +36,14 @@ The agent resolves the harness, runs `search` / `latest` / `show` / `prompts`, a
 
 ## Supported harnesses
 
-Twenty-two adapters are ready; one more is planned. Verified versions, surfaces, and caveats live in the [compatibility matrix](docs/compatibility.md); per-harness store details live in [references/](skills/find-my-session/references/).
+Twenty-three adapters are ready; one more is planned. Verified versions, surfaces, and caveats live in the [compatibility matrix](docs/compatibility.md); per-harness store details live in [references/](skills/find-my-session/references/).
 
 | Harness | Ref prefix | Store |
 | --- | --- | --- |
 | Qoder CN | `qoder-cn` | `~/.qoder-cn` |
 | Qoder (international) | `qoder` | `~/.qoder` |
 | Kimi Code | `kimi-code` | `~/.kimi-code` |
+| Kiro | `kiro` | `~/.kiro/sessions` |
 | ZCode | `zcode` | `~/.zcode` |
 | CodeArts Agent | `codearts-agent` | `~/.codeartsdoer` |
 | ChatGPT Codex | `codex` | `~/.codex` |

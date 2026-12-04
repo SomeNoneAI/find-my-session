@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Kiro desktop (`kiro`) adapter over `~/.kiro/sessions`: metadata-only and
+  JSONL-backed sessions, stored titles, bounded head/tail summaries, prompt
+  listing and paging, per-session deep search, tool/edit extraction,
+  compaction and API-error digests, diagnostics, MCP exposure, and read-only
+  fixtures. Verified against Kiro 1.6.32 on macOS; archive state, structured
+  todos, token/USD usage, and a resume command are not advertised.
+
 ### Changed
 
 - Reworked the `fms-ui` browser panel around the Apple-inspired prototype in

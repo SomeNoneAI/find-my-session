@@ -19,6 +19,7 @@ from .harnesses.deepseek import DeepSeekAdapter
 from .harnesses.gemini_cli import GeminiCLIAdapter
 from .harnesses.grok_build import GrokBuildAdapter
 from .harnesses.kimi_code import KimiCodeAdapter
+from .harnesses.kiro import KiroAdapter
 from .harnesses.minimax_code import MiniMaxCodeAdapter
 from .harnesses.omp import OmpAdapter
 from .harnesses.opencode import OpenCodeAdapter
@@ -44,6 +45,7 @@ READY: Tuple[HarnessAdapter, ...] = (
     QoderAdapter(),
     CodeBuddyCNAdapter(),
     KimiCodeAdapter(),
+    KiroAdapter(),
     ZCodeAdapter(),
     CodeArtsAgentAdapter(),
     WorkBuddyAdapter(),

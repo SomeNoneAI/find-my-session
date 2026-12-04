@@ -37,13 +37,14 @@ agent 会自己选 harness，跑 `search` / `latest` / `show` / `prompts`，然�
 
 ## 支持的 harness
 
-已有二十二个可用适配器，另有一个在计划中。实测版本、端与注意事项见[兼容矩阵](docs/compatibility.md)；各 harness 的存储细节见 [references/](skills/find-my-session/references/)。
+已有二十三个可用适配器，另有一个在计划中。实测版本、端与注意事项见[兼容矩阵](docs/compatibility.md)；各 harness 的存储细节见 [references/](skills/find-my-session/references/)。
 
 | Harness | 引用前缀 | 默认目录 |
 | --- | --- | --- |
 | Qoder CN | `qoder-cn` | `~/.qoder-cn` |
 | Qoder（国际版） | `qoder` | `~/.qoder` |
 | Kimi Code | `kimi-code` | `~/.kimi-code` |
+| Kiro | `kiro` | `~/.kiro/sessions` |
 | ZCode | `zcode` | `~/.zcode` |
 | CodeArts Agent | `codearts-agent` | `~/.codeartsdoer` |
 | ChatGPT Codex | `codex` | `~/.codex` |
