@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-04
+
 ### Added
 
 - Kiro desktop (`kiro`) adapter over `~/.kiro/sessions`: metadata-only and
@@ -25,17 +27,20 @@ All notable changes to this project are documented here. The format follows
   and a stacked toast notification area. Search, filters, prompts, stats,
   and session details use the same read-only local APIs as before.
 
+### Fixed
+
+- Added a package-named `find-my-session` command that directly runs the MCP
+  stdio server. MCP registries and directories that construct launch commands
+  from the package name, including default `uvx` invocations, can now start the
+  server instead of failing to find an executable with that name. The `fms mcp`
+  invocation is unchanged.
+
 ## [0.2.1] - 2026-11-23
 
 ### Fixed
 
 - Read OpenCode 2.x `session_message` transcripts for session digests, prompts,
   and deep search. Keep legacy SQLite sessions and deduplicate migrated rows.
-- Added a package-named `find-my-session` command that directly runs the MCP
-  stdio server. MCP registries and directories that construct launch commands
-  from the package name, including default `uvx` invocations, can now start the
-  server instead of failing to find an executable with that name. The `fms mcp`
-  invocation is unchanged.
 
 ## [0.2.0] - 2026-11-11
 
