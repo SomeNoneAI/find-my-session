@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import { t } from "@/i18n";
 import type { PromptListingDTO } from "@/types";
 import { formatDate } from "@/utils";
 
 import ProseBlock from "./ProseBlock.vue";
 
-defineProps<{
+const props = defineProps<{
   listing: PromptListingDTO | null;
   loading: boolean;
   error: string;
@@ -16,17 +18,25 @@ const emit = defineEmits<{
   "update:order": [order: "oldest" | "newest"];
   page: [direction: 1 | -1];
 }>();
+
+const pageCount = computed(() =>
+  props.listing ? Math.max(1, Math.ceil(props.listing.total / props.listing.limit)) : 1,
+);
+
+const currentPage = computed(() =>
+  props.listing ? Math.floor(props.listing.offset / props.listing.limit) + 1 : 1,
+);
 </script>
 
 <template>
   <div>
     <div v-if="error" class="inline-error">{{ error }}</div>
-    <p v-else-if="loading || !listing" class="muted-note">{{ t("loadingPrompts") }}</p>
+    <p v-else-if="loading || !listing" class="prose prose--muted">{{ t("loadingPrompts") }}</p>
     <template v-else>
       <div class="prompt-toolbar">
         <span class="prompt-total">{{ t("promptTotal", { count: listing.total }) }}</span>
         <select
-          class="compact-select"
+          class="mini-select"
           :aria-label="t('promptOrderLabel')"
           :value="order"
           @change="emit('update:order', ($event.target as HTMLSelectElement).value as 'oldest' | 'newest')"
@@ -50,8 +60,9 @@ const emit = defineEmits<{
         >
           {{ t("nextPage") }}
         </button>
+        <span class="section-tag">{{ t("pageLabel", { page: currentPage, total: pageCount }) }}</span>
       </div>
-      <p v-if="!listing.prompts.length" class="muted-note">
+      <p v-if="!listing.prompts.length" class="prose prose--muted">
         {{ listing.total ? t("noPromptsInPage") : t("noPrompts") }}
       </p>
       <ol v-else class="prompt-list">

@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Find My Session — 苹果系界面原型</title>
+<script>
+  try {
+    const saved = localStorage.getItem("fms-prototype-theme");
+    document.documentElement.dataset.theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (error) { /* private mode */ }
+</script>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, monospace;
+    --ease: cubic-bezier(.32, .72, 0, 1);
+    --ease-soft: cubic-bezier(.22, .8, .24, 1);
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    --desktop: #eef1f6;
+    --amb-1: rgba(122, 168, 232, .44);
+    --amb-2: rgba(232, 202, 174, .36);
+    --amb-3: rgba(174, 212, 204, .34);
+    --frame: linear-gradient(155deg, rgba(255,255,255,.94), rgba(222,229,239,.92));
+    --window: rgba(252,253,255,.97);
+    --titlebar: rgba(246,248,251,.76);
+    --sidebar: rgba(242,245,250,.86);
+    --list: rgba(255,255,255,.76);
+    --detail: #ffffff;
+    --card: rgba(255,255,255,.94);
+    --popover: rgba(250,251,253,.92);
+    --sheet: rgba(255,255,255,.97);
+    --toast: rgba(255,255,255,.88);
+    --text: #1d1d1f;
+    --secondary: #6e6e73;
+    --tertiary: #8e8e93;
+    --hairline: rgba(60,60,67,.14);
+    --fill: rgba(118,118,128,.10);
+    --fill-hover: rgba(118,118,128,.17);
+    --accent: #0071e3;
+    --accent-soft: rgba(0,113,227,.10);
+    --focus: rgba(0,113,227,.42);
+    --highlight: rgba(255,255,255,.92);
+    --shadow: rgba(28,42,70,.18);
+    --shadow-soft: rgba(28,42,70,.08);
+    --switch-off: rgba(120,120,128,.30);
+    --segment-bg: rgba(118,118,128,.12);
+    --overlay-bg: rgba(30,36,48,.30);
+    --bubble-user: linear-gradient(135deg, #0a84ff, #0071e3);
+    --bubble-assistant: rgba(118,118,128,.10);
+    --skeleton: linear-gradient(90deg, rgba(118,118,128,.07), rgba(118,118,128,.16), rgba(118,118,128,.07));
+  }
+
+  :root[data-theme="dark"] {
+    --desktop: #0b0d12;
+    --amb-1: rgba(30,80,150,.44);
+    --amb-2: rgba(112,72,138,.30);
+    --amb-3: rgba(28,116,110,.28);
+    --frame: linear-gradient(155deg, rgba(72,74,82,.94), rgba(22,23,28,.94));
+    --window: rgba(28,28,31,.97);
+    --titlebar: rgba(38,38,43,.72);
+    --sidebar: rgba(30,30,34,.88);
+    --list: rgba(23,23,26,.74);
+    --detail: #1c1c1f;
+    --card: rgba(44,44,49,.88);
+    --popover: rgba(42,42,47,.92);
+    --sheet: rgba(30,30,34,.97);
+    --toast: rgba(50,50,55,.90);
+    --text: #f5f5f7;
+    --secondary: #a1a1a6;
+    --tertiary: #8e8e93;
+    --hairline: rgba(84,84,88,.52);
+    --fill: rgba(118,118,128,.16);
+    --fill-hover: rgba(118,118,128,.27);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10,132,255,.17);
+    --focus: rgba(10,132,255,.52);
+    --highlight: rgba(255,255,255,.09);
+    --shadow: rgba(0,0,0,.56);
+    --shadow-soft: rgba(0,0,0,.26);
+    --switch-off: rgba(118,118,128,.42);
+    --segment-bg: rgba(118,118,128,.18);
+    --overlay-bg: rgba(0,0,0,.52);
+    --bubble-user: linear-gradient(135deg, #0a84ff, #0060df);
+    --bubble-assistant: rgba(118,118,128,.18);
+    --skeleton: linear-gradient(90deg, rgba(118,118,128,.10), rgba(118,118,128,.22), rgba(118,118,128,.10));
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--desktop);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .42; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--text); }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .icon {
+    width: 18px; height: 18px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.65;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .icon--sm { width: 14px; height: 14px; }
+  .icon--lg { width: 22px; height: 22px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .ambient {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(60vw 55vw at 12% 0%, var(--amb-1), transparent 72%),
+      radial-gradient(48vw 48vw at 96% 12%, var(--amb-2), transparent 70%),
+      radial-gradient(52vw 52vw at 66% 100%, var(--amb-3), transparent 72%),
+      var(--desktop);
+  }
+  .ambient::after {
+    content: ""; position: fixed; inset: 0; opacity: .035; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .desktop {
+    position: relative; z-index: 1; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0; padding: 36px 24px;
+  }
+  .window {
+    width: min(1440px, 100%);
+    height: min(900px, calc(100dvh - 72px));
+    min-height: 620px;
+    padding: 6px;
+    border-radius: 28px;
+    background: var(--frame);
+    box-shadow: inset 0 0 0 1px var(--hairline), 0 42px 100px var(--shadow), 0 3px 12px var(--shadow-soft);
+    animation: windowIn .9s var(--ease) both;
+  }
+  .window-frame {
+    height: 100%; display: grid; grid-template-rows: 56px minmax(0, 1fr);
+    border-radius: 22px; overflow: hidden;
+    background: var(--window);
+    box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 .5px var(--hairline);
+  }
+
+  .titlebar {
+    position: relative; z-index: 6;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: 14px; padding: 0 16px;
+    background: var(--titlebar);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border-bottom: .5px solid var(--hairline);
+  }
+  .titlebar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .traffic { display: flex; gap: 8px; padding-left: 2px; }
+  .traffic span {
+    width: 12px; height: 12px; border-radius: 50%; display: block;
+    box-shadow: inset 0 0 0 .5px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .traffic span:nth-child(1) { background: #ff5f57; }
+  .traffic span:nth-child(2) { background: #febc2e; }
+  .traffic span:nth-child(3) { background: #28c840; }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    color: #fff; background: linear-gradient(145deg, #4aa8ff, #0066d8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 2px 7px rgba(0,90,200,.28);
+  }
+  .brand-mark .icon { width: 15px; height: 15px; stroke-width: 1.9; }
+  .brand-name { font-size: 13px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+
+  .global-search {
+    position: relative; width: min(420px, 100%); height: 34px;
+    display: flex; align-items: center; gap: 8px; padding: 0 9px;
+    border-radius: 11px; background: var(--fill);
+    box-shadow: inset 0 0 0 .5px var(--hairline);
+    transition: box-shadow .35s var(--ease), background .35s var(--ease);
+  }
+  .global-search:focus-within { background: var(--card); box-shadow: 0 0 0 3px var(--focus), inset 0 0 0 .5px var(--hairline); }
+  .global-search > .icon { width: 16px; height: 16px; color: var(--secondary); }
+  .global-search input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font-size: 13px; letter-spacing: -.005em;
+  }
+  .global-search input::placeholder { color: var(--tertiary); }
+  .global-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .kbd {
+    display: inline-flex; align-items: center; gap: 1px;
+    padding: 2px 6px; border-radius: 6px; font-family: var(--font);
+    font-size: 11px; font-weight: 500; color: var(--tertiary);
+    background: var(--card); box-shadow: inset 0 0 0 .5px var(--hairline);
+  }
+  .toolbar-actions { display: flex; align-items: center; justify-self: end; gap: 5px; }
+  .tool-button {
+    width: 32px; height: 32px; border: 0; border-radius: 9px; display: grid; place-items: center;
+    background: transparent; color: var(--secondary);
+    transition: background .3s var(--ease), color .3s var(--ease), transform .3s var(--ease);
+  }
+  .tool-button:hover { background: var(--fill-hover); color: var(--text); }
+  .tool-button:active { transform: scale(.92); }
+  .tool-button.is-active { background: var(--accent-soft); color: var(--accent); }
+  .tool-button .icon { width: 17px; height: 17px; }
+  .sidebar-toggle { display: none; }
+  .theme-sun { display: none; }
+  :root[data-theme="dark"] .theme-sun { display: block; }
+  :root[data-theme="dark"] .theme-moon { display: none; }
+  .is-spinning { animation: spin 1s linear infinite; }
+  .lang-wrap { position: relative; display: flex; align-items: center; }
+  .lang-select {
+    appearance: none; -webkit-appearance: none; height: 32px; padding: 0 27px 0 11px;
+    border: 0; border-radius: 9px; background: var(--fill); font-size: 12px; font-weight: 500;
+    box-shadow: inset 0 0 0 .5px var(--hairline); cursor: pointer;
+  }
+  .lang-wrap .icon { position: absolute; right: 8px; width: 12px; height: 12px; color: var(--tertiary); pointer-events: none; }
+
+  .window-body { display: grid; grid-template-columns: 232px 354px minmax(0, 1fr); min-height: 0; }
+
+  .sidebar {
+    display: flex; flex-direction: column; gap: 20px; overflow-y: auto;
+    padding: 20px 12px 14px; background: var(--sidebar);
+    border-right: .5px solid var(--hairline);
+  }
+  .side-label {
+    margin: 0 0 8px 10px; font-size: 11px; font-weight: 650; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--tertiary);
+  }
+  .side-group { display: flex; flex-direction: column; gap: 2px; }
+  .side-item {
+    width: 100%; min-height: 36px; display: flex; align-items: center; gap: 10px;
+    padding: 0 10px; border: 0; border-radius: 9px; background: transparent;
+    color: var(--text); font-size: 13px; text-align: left;
+    transition: background .3s var(--ease), color .3s var(--ease), transform .3s var(--ease);
+  }
+  .side-item:hover { background: var(--fill-hover); }
+  .side-item:active { transform: scale(.985); }
+  .side-item.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .side-item .icon { width: 16px; height: 16px; color: var(--secondary); }
+  .side-item.is-active .icon { color: var(--accent); }
+  .side-item__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-item__count { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--tertiary); }
+  .side-item.is-active .side-item__count { color: var(--accent); }
+  .app-icon {
+    width: 22px; height: 22px; flex: none; border-radius: 6px; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: #fff; letter-spacing: -.02em;
+    background: linear-gradient(145deg, var(--c1), var(--c2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 1px 4px rgba(20,30,50,.18);
+  }
+  .app-icon--lg { width: 38px; height: 38px; border-radius: 10px; font-size: 17px; }
+  .app-icon--md { width: 28px; height: 28px; border-radius: 8px; font-size: 12px; }
+  .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; padding: 12px 8px 2px; border-top: .5px solid var(--hairline); }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 5px 2px; border: 0; background: transparent; font-size: 12px; color: var(--secondary);
+  }
+  .switch {
+    position: relative; width: 38px; height: 22px; border-radius: 999px; flex: none;
+    background: var(--switch-off); transition: background .4s var(--ease);
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 .5px rgba(0,0,0,.06);
+    transition: transform .42s var(--ease);
+  }
+  [aria-checked="true"] > .switch { background: var(--accent); }
+  [aria-checked="true"] > .switch::after { transform: translateX(16px); }
+
+  .list-pane { display: flex; flex-direction: column; min-height: 0; background: var(--list); border-right: .5px solid var(--hairline); }
+  .list-head { padding: 18px 22px 0; }
+  .list-head .side-label { margin-left: 0; }
+  .eyebrow { margin: 0 0 6px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 14px; }
+  .chip {
+    min-height: 30px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;
+    border: 0; border-radius: 999px; background: var(--card); color: var(--secondary);
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    box-shadow: inset 0 0 0 .5px var(--hairline);
+    transition: background .3s var(--ease), color .3s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease);
+  }
+  .chip:hover { color: var(--text); box-shadow: inset 0 0 0 .5px var(--hairline), 0 2px 8px var(--shadow-soft); }
+  .chip:active { transform: scale(.96); }
+  .chip.is-active { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 .5px rgba(0,113,227,.18); }
+  .chip .icon { width: 12px; height: 12px; }
+  .session-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 20px; scrollbar-gutter: stable; }
+  .scroll-area::-webkit-scrollbar, .session-scroll::-webkit-scrollbar, .sidebar::-webkit-scrollbar, .detail-pane::-webkit-scrollbar, .sheet::-webkit-scrollbar { width: 9px; }
+  .scroll-area::-webkit-scrollbar-thumb, .session-scroll::-webkit-scrollbar-thumb, .sidebar::-webkit-scrollbar-thumb, .detail-pane::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb { background: var(--fill-hover); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; }
+  .group-label { margin: 12px 10px 7px; font-size: 11px; font-weight: 650; letter-spacing: .05em; color: var(--tertiary); }
+  .session-card {
+    position: relative; display: block; width: 100%; text-align: left; margin-bottom: 4px;
+    padding: 12px 12px 11px; border: 0; border-radius: 14px; background: transparent;
+    box-shadow: inset 0 0 0 .5px transparent;
+    transition: background .35s var(--ease), box-shadow .35s var(--ease), transform .35s var(--ease);
+    animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 34ms);
+  }
+  .session-card:hover { background: var(--card); box-shadow: inset 0 0 0 .5px var(--hairline), 0 6px 18px var(--shadow-soft); transform: translateY(-1px); }
+  .session-card:active { transform: scale(.99); }
+  .session-card.is-selected { background: var(--accent-soft); box-shadow: inset 0 0 0 .5px rgba(0,113,227,.18); }
+  .session-card.is-selected::before {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  .session-card__top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .session-card__agent { flex: 1; min-width: 0; font-size: 11px; font-weight: 650; letter-spacing: .01em; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .session-card__time { font-size: 11px; color: var(--tertiary); white-space: nowrap; }
+  .archived-pill { padding: 2px 7px; border-radius: 999px; background: var(--fill); font-size: 10px; font-weight: 600; color: var(--secondary); }
+  .session-card__title {
+    margin: 0 0 4px; font-size: 14px; font-weight: 620; line-height: 1.38; letter-spacing: -.012em;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .session-card__preview {
+    margin: 0 0 9px; font-size: 12px; line-height: 1.45; color: var(--secondary);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .session-card__footer { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--tertiary); }
+  .session-card__footer .icon { width: 12px; height: 12px; }
+  .session-card__footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skeleton-card { padding: 13px 12px; border-radius: 14px; margin-bottom: 5px; }
+  .skeleton-line { height: 10px; border-radius: 5px; background: var(--skeleton); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; margin-bottom: 9px; }
+  .skeleton-line:nth-child(1) { width: 34%; }
+  .skeleton-line:nth-child(2) { width: 82%; height: 13px; }
+  .skeleton-line:nth-child(3) { width: 60%; margin-bottom: 0; }
+  .empty-list { padding: 54px 22px; text-align: center; color: var(--secondary); animation: rise .6s var(--ease) both; }
+  .empty-list .empty-icon { width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 16px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+  .empty-list .empty-icon .icon { width: 25px; height: 25px; }
+  .empty-list h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+  .empty-list p { margin: 0 auto 14px; max-width: 250px; font-size: 12px; line-height: 1.55; }
+  .text-link { border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 8px; }
+  .text-link:hover { background: var(--accent-soft); }
+
+  .detail-pane { min-width: 0; overflow-y: auto; background: var(--detail); }
+  .detail-inner { max-width: 860px; margin: 0 auto; padding: 30px clamp(24px, 4vw, 48px) 52px; }
+  .back-button { display: none; align-items: center; gap: 4px; margin-bottom: 12px; padding: 7px 10px 7px 6px; border: 0; border-radius: 9px; background: var(--fill); color: var(--accent); font-size: 12px; font-weight: 600; }
+  .detail-hero { animation: rise .65s var(--ease) both; }
+  .detail-hero__top { display: flex; align-items: center; gap: 12px; margin-bottom: 13px; }
+  .detail-hero__meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .detail-hero__agent { font-size: 12px; font-weight: 650; color: var(--secondary); }
+  .detail-hero__ref { font-family: var(--mono); font-size: 10px; color: var(--tertiary); }
+  .detail-title { margin: 0; font-size: clamp(27px, 2.6vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: -.035em; }
+  .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 13px;
+    border: 0; border-radius: 999px; background: var(--fill); color: var(--text);
+    font-size: 12px; font-weight: 550;
+    box-shadow: inset 0 0 0 .5px var(--hairline);
+    transition: transform .35s var(--ease), background .35s var(--ease), box-shadow .35s var(--ease);
+  }
+  .pill:hover { background: var(--fill-hover); box-shadow: inset 0 0 0 .5px var(--hairline), 0 4px 12px var(--shadow-soft); }
+  .pill:active { transform: scale(.97); }
+  .pill .icon { width: 15px; height: 15px; }
+  .pill--primary { padding: 0 5px 0 15px; background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(0,113,227,.24); }
+  .pill--primary:hover { background: var(--accent); box-shadow: 0 9px 24px rgba(0,113,227,.32); }
+  .pill__circle {
+    width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255,255,255,.22); transition: transform .45s var(--ease);
+  }
+  .pill--primary:hover .pill__circle { transform: translate(2px, -1px) scale(1.06); }
+  .pill__circle .icon { width: 14px; height: 14px; stroke-width: 2; }
+
+  .meta-card {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 22px 0 0; border-radius: 16px; overflow: hidden; background: var(--card);
+    box-shadow: inset 0 0 0 .5px var(--hairline), 0 1px 3px var(--shadow-soft);
+  }
+  .meta-cell { min-width: 0; padding: 13px 15px; border-right: .5px solid var(--hairline); }
+  .meta-cell:last-child { border-right: 0; }
+  .meta-cell dt { margin: 0 0 4px; font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--tertiary); }
+  .meta-cell dd { margin: 0; font-size: 12px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .segmented {
+    position: sticky; top: 0; z-index: 4; display: flex; margin: 24px 0 20px; padding: 3px;
+    border-radius: 11px; background: var(--segment-bg);
+    box-shadow: inset 0 0 0 .5px var(--hairline);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+  .segmented__indicator {
+    position: absolute; top: 3px; left: 3px; height: calc(100% - 6px);
+    width: calc((100% - 6px) / 3); border-radius: 8px; background: var(--card);
+    box-shadow: 0 1px 4px var(--shadow-soft), inset 0 0 0 .5px var(--hairline);
+    transition: transform .55s var(--ease);
+  }
+  .segment-btn {
+    position: relative; z-index: 1; flex: 1; min-height: 32px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--secondary); font-size: 13px; font-weight: 500;
+    transition: color .35s var(--ease);
+  }
+  .segment-btn[aria-selected="true"] { color: var(--text); font-weight: 650; }
+  .segment-btn:hover { color: var(--text); }
+
+  .tab-panel { animation: rise .5s var(--ease) both; }
+  .section-card {
+    margin-bottom: 14px; padding: 18px 20px; border-radius: 18px; background: var(--card);
+    box-shadow: inset 0 0 0 .5px var(--hairline), 0 1px 3px var(--shadow-soft);
+  }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+  .section-title { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary); }
+  .section-tag { font-size: 10px; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+  .prose { margin: 0; font-size: 14px; line-height: 1.66; letter-spacing: -.005em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prose--muted { color: var(--secondary); }
+  .prose.is-folded { max-height: 104px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 54%, transparent 100%); mask-image: linear-gradient(to bottom, #000 54%, transparent 100%); }
+  .fold-button { margin-top: 9px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; }
+  .fold-button:hover { background: var(--accent-soft); }
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .overview-grid .section-card { margin-bottom: 14px; }
+  .list-rows { display: flex; flex-direction: column; }
+  .list-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 0; font-size: 12px; border-top: .5px solid var(--hairline); }
+  .list-row:first-child { border-top: 0; }
+  .list-row__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-row__count { font-family: var(--mono); font-size: 10px; color: var(--tertiary); }
+  .todo-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .todo-dot--done { background: #30c85e; box-shadow: 0 0 0 3px rgba(48,200,94,.14); }
+  .todo-status { font-family: var(--mono); font-size: 9px; color: var(--tertiary); text-transform: uppercase; }
+  .mono-path { font-family: var(--mono); font-size: 11px; }
+  .tool-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tool-chip { padding: 6px 10px; border-radius: 9px; background: var(--fill); font-family: var(--mono); font-size: 11px; color: var(--secondary); }
+
+  .prompt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .prompt-total { flex: 1; font-size: 12px; color: var(--secondary); }
+  .mini-select { appearance: none; -webkit-appearance: none; height: 30px; padding: 0 28px 0 11px; border: 0; border-radius: 9px; background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 12px; font-size: 12px; box-shadow: inset 0 0 0 .5px var(--hairline); }
+  .page-button { min-width: 32px; height: 30px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--fill); color: var(--secondary); font-size: 12px; box-shadow: inset 0 0 0 .5px var(--hairline); }
+  .page-button:not(:disabled):hover { color: var(--accent); background: var(--accent-soft); }
+  .prompt-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; margin-bottom: 10px; padding: 14px 16px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--hairline); }
+  .prompt-index { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .prompt-time { display: block; margin-bottom: 6px; font-size: 10px; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+  .prompt-item .prose { font-size: 13px; }
+
+  .turn { margin-bottom: 20px; }
+  .turn-label { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tertiary); }
+  .turn--user { text-align: right; }
+  .turn--user .turn-label { justify-content: flex-end; }
+  .bubble { display: inline-block; max-width: 84%; padding: 12px 15px; border-radius: 18px; text-align: left; font-size: 13px; line-height: 1.6; }
+  .bubble--user { color: #fff; background: var(--bubble-user); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(0,113,227,.20); }
+  .bubble--assistant { background: var(--bubble-assistant); border-bottom-left-radius: 6px; box-shadow: inset 0 0 0 .5px var(--hairline); }
+  .turn-tools { margin-top: 8px; font-family: var(--mono); font-size: 10px; color: var(--tertiary); }
+
+  .detail-empty { min-height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; padding: 40px; }
+  .empty-orbit { width: 84px; height: 84px; margin-bottom: 24px; border-radius: 26px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 1px 0 var(--highlight); }
+  .empty-orbit .icon { width: 38px; height: 38px; stroke-width: 1.3; }
+  .detail-empty h2 { margin: 0; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.16; font-weight: 700; letter-spacing: -.045em; }
+  .detail-empty h2 em { font-style: normal; color: var(--accent); }
+  .detail-empty p { max-width: 440px; margin: 16px 0 0; font-size: 14px; line-height: 1.7; color: var(--secondary); }
+  .empty-hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; padding: 9px 15px; border-radius: 999px; background: var(--fill); font-size: 12px; color: var(--tertiary); }
+  .empty-hint .icon { width: 14px; height: 14px; }
+  .popover {
+    position: fixed; z-index: 40; width: 262px; max-width: calc(100vw - 24px); padding: 8px;
+    border-radius: 16px; background: var(--popover);
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: inset 0 0 0 .5px var(--hairline), 0 20px 54px var(--shadow);
+    transform-origin: top left; animation: popIn .3s var(--ease) both;
+  }
+  .popover-title { margin: 6px 10px 7px; font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tertiary); }
+  .pop-option { width: 100%; min-height: 36px; display: flex; align-items: center; gap: 9px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; font-size: 12px; }
+  .pop-option:hover { background: var(--fill-hover); }
+  .pop-option.is-active { color: var(--accent); font-weight: 600; }
+  .pop-option__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop-option__check { width: 14px; height: 14px; color: var(--accent); opacity: 0; }
+  .pop-option.is-active .pop-option__check { opacity: 1; }
+  .pop-divider { height: .5px; margin: 7px 4px; background: var(--hairline); }
+  .pop-input { width: 100%; height: 34px; padding: 0 11px; border: 0; border-radius: 9px; background: var(--fill); font-family: var(--mono); font-size: 11px; box-shadow: inset 0 0 0 .5px var(--hairline); outline: 0; }
+  .pop-input:focus { box-shadow: 0 0 0 3px var(--focus); }
+  .pop-switch-row { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; font-size: 12px; text-align: left; }
+  .pop-switch-row:hover { background: var(--fill-hover); }
+
+  .overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; }
+  .overlay-backdrop { position: absolute; inset: 0; background: var(--overlay-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: fadeIn .35s var(--ease) both; }
+  .sheet {
+    position: relative; width: min(720px, 100%); max-height: min(82dvh, 720px); overflow-y: auto;
+    padding: 30px; border-radius: 26px; background: var(--sheet);
+    box-shadow: inset 0 0 0 .5px var(--hairline), 0 40px 100px var(--shadow);
+    animation: sheetIn .55s var(--ease) both;
+  }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .sheet-head h2 { margin: 0; font-size: 25px; font-weight: 700; letter-spacing: -.03em; }
+  .sheet-close { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--secondary); }
+  .sheet-close:hover { background: var(--fill-hover); color: var(--text); }
+  .stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .stats-table th { padding: 0 10px 10px; text-align: right; font-size: 10px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--tertiary); border-bottom: .5px solid var(--hairline); }
+  .stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+  .stats-table td { padding: 12px 10px; border-bottom: .5px solid var(--hairline); font-variant-numeric: tabular-nums; text-align: right; }
+  .stats-table tr:last-child td { border-bottom: 0; }
+  .stats-table .agent-cell { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+  .stats-footnote { margin: 18px 0 0; font-size: 11px; color: var(--tertiary); }
+  .notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .note-card { padding: 16px 18px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--hairline); }
+  .note-card .icon { color: var(--accent); margin-bottom: 10px; }
+  .note-card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+  .note-card p { margin: 0; font-size: 11px; line-height: 1.6; color: var(--secondary); }
+
+  .toast-stack { position: fixed; top: 18px; right: 18px; z-index: 80; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { display: flex; align-items: center; gap: 10px; min-width: 230px; max-width: 340px; padding: 12px 14px; border-radius: 15px; background: var(--toast); font-size: 12px; font-weight: 550; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 0 0 .5px var(--hairline), 0 16px 40px var(--shadow); animation: toastIn .45s var(--ease) both; }
+  .toast .icon { width: 16px; height: 16px; color: var(--accent); }
+  .toast.is-leaving { animation: toastOut .3s var(--ease) both; }
+
+  .compact .session-card { padding: 8px 10px; margin-bottom: 2px; }
+  .compact .session-card__preview, .compact .session-card__footer { display: none; }
+  .compact .session-card__top { margin-bottom: 5px; }
+  .compact .session-card__title { -webkit-line-clamp: 1; margin-bottom: 0; }
+  .compact .section-card { padding: 13px 16px; margin-bottom: 10px; }
+  .compact .detail-inner { padding-top: 22px; }
+
+  @keyframes windowIn { from { opacity: 0; transform: translateY(22px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(22px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(18px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(14px) scale(.97); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  @media (max-width: 1180px) {
+    .window-body { grid-template-columns: 200px 320px minmax(0, 1fr); }
+    .detail-inner { padding-left: 28px; padding-right: 28px; }
+  }
+  @media (max-width: 1000px) {
+    .window-body { grid-template-columns: 330px minmax(0, 1fr); position: relative; }
+    .sidebar {
+      position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: 240px;
+      transform: translateX(-103%); transition: transform .5s var(--ease);
+      box-shadow: 14px 0 40px var(--shadow);
+    }
+    .window-frame.is-sidebar-open .sidebar { transform: none; }
+    .sidebar-toggle { display: grid; }
+  }
+  @media (max-width: 760px) {
+    .desktop { padding: 0; gap: 0; }
+    .window { width: 100%; height: 100dvh; min-height: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    .window-frame { border-radius: 0; grid-template-rows: 56px minmax(0, 1fr); }
+    .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 10px; }
+    .traffic, .brand-name, .lang-wrap, .hide-mobile { display: none; }
+    .toolbar-actions { gap: 2px; }
+    .global-search { width: 100%; }
+    .window-body { display: block; height: 100%; min-height: 0; }
+    .list-pane { height: 100%; border-right: 0; }
+    .detail-pane { position: absolute; inset: 0; z-index: 10; transform: translateX(101%); transition: transform .5s var(--ease); box-shadow: -16px 0 48px var(--shadow-soft); }
+    .window-body.show-detail .detail-pane { transform: none; }
+    .back-button { display: inline-flex; }
+    .window-frame.is-sidebar-open .sidebar { transform: none; }
+  }
+  @media (max-width: 540px) {
+    .list-head { padding: 14px 18px 0; }
+    .filter-bar { padding-left: 14px; padding-right: 14px; }
+    .detail-inner { padding: 18px 18px 40px; }
+    .meta-card { grid-template-columns: 1fr 1fr; }
+    .meta-cell:nth-child(2) { border-right: 0; }
+    .meta-cell:nth-child(-n+2) { border-bottom: .5px solid var(--hairline); }
+    .overview-grid, .notes-grid { grid-template-columns: 1fr; }
+    .detail-title { font-size: 26px; }
+    .bubble { max-width: 94%; }
+    .sheet { padding: 22px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.4"/><path d="m15.4 15.4 4.3 4.3"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6 6.5 6 6.5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5.5 6 6.5-6 6.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7.5V12h-4.5"/><path d="M18.6 16.2A8 8 0 1 1 19.7 9L20 12"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 13.8A8.2 8.2 0 0 1 10.2 3.8a8.2 8.2 0 1 0 10 10Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9.5M11.5 16V5M16.5 16v-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.7h.01"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9.2 4.5v15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4" rx="1.2"/><path d="M5.2 8.5v9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-9M10 12.5h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9L12 3Z"/><path d="m18.6 16.2.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h3M11 17h9M15 4.5v5M8 14.5v5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5L12 12.5 3.5 8 12 3.5Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+</svg>
+
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="desktop">
+  <div class="window">
+    <div class="window-frame" id="windowFrame">
+      <header class="titlebar">
+        <div class="titlebar-left">
+          <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="brand">
+            <span class="brand-mark"><svg class="icon"><use href="#i-sparkles"></use></svg></span>
+            <span class="brand-name">Find My Session</span>
+          </div>
+        </div>
+
+        <div class="global-search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <label class="visually-hidden" for="globalSearch" data-i18n="searchAria">搜索会话</label>
+          <input id="globalSearch" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder" placeholder="搜索任务、项目或关键词">
+          <kbd class="kbd">⌘K</kbd>
+        </div>
+
+        <div class="toolbar-actions">
+          <button class="tool-button sidebar-toggle" type="button" data-action="sidebar-toggle" data-i18n-aria="sidebarToggle" aria-label="切换资料库"><svg class="icon"><use href="#i-sidebar"></use></svg></button>
+          <button class="tool-button hide-mobile" type="button" data-action="rescan" data-i18n-aria="rescan" aria-label="重新扫描"><svg class="icon" id="refreshIcon"><use href="#i-refresh"></use></svg></button>
+          <button class="tool-button" type="button" data-action="theme" id="themeButton" data-i18n-aria="switchToDark" aria-label="切换到深色模式">
+            <svg class="icon theme-sun"><use href="#i-sun"></use></svg>
+            <svg class="icon theme-moon"><use href="#i-moon"></use></svg>
+          </button>
+          <button class="tool-button hide-mobile" type="button" data-action="stats" data-i18n-aria="statsTitle" aria-label="Token 与费用统计"><svg class="icon"><use href="#i-chart"></use></svg></button>
+          <button class="tool-button" type="button" data-action="notes" data-i18n-aria="notesTitle" aria-label="设计说明"><svg class="icon"><use href="#i-info"></use></svg></button>
+          <label class="lang-wrap">
+            <span class="visually-hidden" data-i18n="language">语言</span>
+            <select class="lang-select" id="langSelect" aria-label="Language">
+              <option value="zh">简体中文</option>
+              <option value="en">English</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          </label>
+        </div>
+      </header>
+
+      <div class="window-body" id="windowBody">
+        <aside class="sidebar" id="sidebar" data-i18n-aria="library" aria-label="资料库">
+          <div>
+            <p class="side-label" data-i18n="library">资料库</p>
+            <nav class="side-group" id="quickNav" data-i18n-aria="library" aria-label="资料库">
+              <button class="side-item is-active" type="button" data-action="quick" data-quick="all">
+                <svg class="icon"><use href="#i-layers"></use></svg>
+                <span class="side-item__label" data-i18n="allSessions">全部会话</span>
+                <span class="side-item__count" id="countAll">8</span>
+              </button>
+              <button class="side-item" type="button" data-action="quick" data-quick="recent">
+                <svg class="icon"><use href="#i-clock"></use></svg>
+                <span class="side-item__label" data-i18n="recent7">最近 7 天</span>
+                <span class="side-item__count" id="countRecent">6</span>
+              </button>
+              <button class="side-item" type="button" data-action="quick" data-quick="archived">
+                <svg class="icon"><use href="#i-archive"></use></svg>
+                <span class="side-item__label" data-i18n="archivedOnly">已归档</span>
+                <span class="side-item__count" id="countArchived">1</span>
+              </button>
+            </nav>
+          </div>
+          <div>
+            <p class="side-label" data-i18n="agents">AGENTS</p>
+            <nav class="side-group" id="agentNav" data-i18n-aria="agents" aria-label="Agents"></nav>
+          </div>
+          <div class="sidebar-footer">
+            <button class="toggle-row" type="button" role="switch" aria-checked="false" data-action="toggle-compact">
+              <span data-i18n="compactMode">紧凑模式</span><span class="switch" aria-hidden="true"></span>
+            </button>
+          </div>
+        </aside>
+
+        <section class="list-pane" data-i18n-aria="sessionResults" aria-label="会话结果">
+          <div class="list-head">
+            <p class="side-label" data-i18n="sessionsTitle">会话</p>
+          </div>
+          <div class="filter-bar" id="filterBar">
+            <button class="chip" type="button" data-action="chip" data-chip="agent" aria-haspopup="menu" aria-expanded="false">
+              <span id="chipAgentLabel" data-i18n="allAgents">全部 Agent</span><svg class="icon"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <button class="chip" type="button" data-action="chip" data-chip="since" aria-haspopup="menu" aria-expanded="false">
+              <span id="chipSinceLabel" data-i18n="anyTime">不限时间</span><svg class="icon"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <button class="chip" type="button" data-action="chip" data-chip="project" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon"><use href="#i-folder"></use></svg><span id="chipProjectLabel" data-i18n="project">项目目录</span><svg class="icon"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <button class="chip" type="button" data-action="chip" data-chip="options" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon"><use href="#i-sliders"></use></svg><span data-i18n="moreOptions">选项</span><svg class="icon"><use href="#i-chevron-down"></use></svg>
+            </button>
+          </div>
+          <div class="session-scroll" id="sessionScroll"><div id="sessionList"></div></div>
+        </section>
+
+        <section class="detail-pane" id="detailPane" data-i18n-aria="sessionDetail" aria-label="会话详情">
+          <div id="detailRoot"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="popover" id="popover" role="menu" aria-label="筛选菜单" hidden></div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-backdrop" data-action="overlay-close"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <div><h2 id="sheetTitle"></h2></div>
+      <button class="sheet-close" type="button" data-action="overlay-close" data-i18n-aria="close" aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button>
+    </div>
+    <div id="sheetBody"></div>
+  </section>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const L = (zh, en) => ({ zh, en });
+  const h = (value) => String(value == null ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const icon = (name, className = "icon") => `<svg class="${className}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  const now = Date.now();
+  const hoursAgo = (hours) => new Date(now - hours * 3600 * 1000).toISOString();
+
+  const I18N = {
+    zh: {
+      documentTitle: "Find My Session — 苹果系界面原型",
+      searchPlaceholder: "搜索任务、项目或关键词",
+      searchAria: "搜索会话",
+      library: "资料库",
+      allSessions: "全部会话",
+      recent7: "最近 7 天",
+      archivedOnly: "已归档",
+      agents: "AGENTS",
+      allAgents: "全部 Agent",
+      compactMode: "紧凑模式",
+      sessionsTitle: "会话",
+      anyTime: "不限时间", last24: "最近 24 小时", last7: "最近 7 天", last2w: "最近 2 周",
+      project: "项目目录", moreOptions: "选项",
+      includeArchived: "包含归档", deepSearch: "全文检索", slower: "（较慢）", rescan: "重新扫描",
+      rescanDone: "会话快照已更新",
+      noResults: "没有找到会话", noResultsHint: "试试减少关键词、清除项目目录，或包含已归档的会话。", clearFilters: "清除筛选",
+      today: "今天", thisWeek: "本周", earlier: "更早", archivedBadge: "已归档",
+      overview: "概览", prompts: "用户输入", recent: "最近对话",
+      restoreContext: "恢复上下文", emptyHeadline: "找回工作的", emptyHeadlineAccent: "来龙去脉。",
+      emptyDesc: "从任何支持的 Agent 中找到那次对话，看清任务、进展与下一步，而不用翻遍整份原始记录。",
+      selectHint: "从左侧选择一个会话", back: "返回列表",
+      task: "最初任务", latestRequest: "最近请求", compactSummary: "压缩摘要", todos: "待办",
+      editedFiles: "编辑文件", recentTools: "最近工具", noOverview: "这个会话没有可展示的摘要信息。",
+      updated: "更新", projectDir: "项目", branch: "分支", model: "模型", notRecorded: "未记录",
+      copyRef: "复制会话引用", copyPath: "复制源路径", resumeCommand: "续接会话",
+      copiedRef: "会话引用已复制", copiedPath: "源路径已复制", copiedResume: "续接命令已复制", copyFailed: "复制失败，请手动复制",
+      promptTotal: (n) => `共 ${n} 条用户输入`, promptOrder: "输入顺序", oldestFirst: "最早优先", newestFirst: "最新优先",
+      previous: "上一页", next: "下一页", showMore: "展开全文", showLess: "收起",
+      roleUser: "用户", roleAssistant: "助手", toolsUsed: "工具", noPrompts: "这个会话没有用户输入。", noTurns: "没有可展示的最近对话。",
+      statsTitle: "Token 与费用统计", close: "关闭",
+      statsAgent: "AGENT", statsSessions: "会话", statsWithUsage: "含 USAGE", statsInput: "输入 TOKENS", statsOutput: "输出 TOKENS", statsCost: "费用 (USD)",
+      statsFootnote: "未记录 usage 的 harness 显示 -。统计不受当前筛选条件约束。",
+      notesTitle: "设计说明",
+      sidebarToggle: "切换资料库", language: "语言", switchToDark: "切换到深色模式", switchToLight: "切换到浅色模式",
+      sessionResults: "会话结果", sessionDetail: "会话详情",
+      chooseAgent: "选择 Agent", chooseTime: "更新时间", chooseProject: "项目目录", suggestedProjects: "项目建议",
+      optionsTitle: "检索选项", allProjects: "全部项目", clearProject: "清除项目目录",
+      pageLabel: (page, total) => `第 ${page} / ${total} 页`,
+      completed: "已完成", pending: "待处理",
+    },
+    en: {
+      documentTitle: "Find My Session — Apple-inspired prototype",
+      searchPlaceholder: "Search tasks, projects, or keywords",
+      searchAria: "Search sessions",
+      library: "Library",
+      allSessions: "All Sessions",
+      recent7: "Last 7 Days",
+      archivedOnly: "Archived",
+      agents: "AGENTS",
+      allAgents: "All Agents",
+      compactMode: "Compact Mode",
+      sessionsTitle: "Sessions",
+      anyTime: "Any time", last24: "Last 24 hours", last7: "Last 7 days", last2w: "Last 2 weeks",
+      project: "Project", moreOptions: "Options",
+      includeArchived: "Include archived", deepSearch: "Full-text search", slower: "(Slower)", rescan: "Rescan",
+      rescanDone: "Session snapshot updated",
+      noResults: "No sessions found", noResultsHint: "Try fewer keywords, clear the project directory, or include archived sessions.", clearFilters: "Clear filters",
+      today: "Today", thisWeek: "This Week", earlier: "Earlier", archivedBadge: "Archived",
+      overview: "Overview", prompts: "User Prompts", recent: "Recent Turns",
+      restoreContext: "Restore context", emptyHeadline: "Pick up right where", emptyHeadlineAccent: "you left off.",
+      emptyDesc: "Find that conversation from any supported agent and see the task, progress, and next steps—without digging through the raw transcript.",
+      selectHint: "Select a session on the left", back: "Back",
+      task: "Task", latestRequest: "Latest Request", compactSummary: "Compact Summary", todos: "Todos",
+      editedFiles: "Edited Files", recentTools: "Recent Tools", noOverview: "No summary to show for this session.",
+      updated: "Updated", projectDir: "Project", branch: "Branch", model: "Model", notRecorded: "Not recorded",
+      copyRef: "Copy reference", copyPath: "Copy source path", resumeCommand: "Resume session",
+      copiedRef: "Session reference copied", copiedPath: "Source path copied", copiedResume: "Resume command copied", copyFailed: "Copy failed, please copy manually",
+      promptTotal: (n) => `${n} user prompts`, promptOrder: "Prompt order", oldestFirst: "Oldest first", newestFirst: "Newest first",
+      previous: "Previous", next: "Next", showMore: "Show more", showLess: "Show less",
+      roleUser: "User", roleAssistant: "Assistant", toolsUsed: "Tools", noPrompts: "This session has no user prompts.", noTurns: "No recent turns to show.",
+      statsTitle: "Token & Cost Stats", close: "Close",
+      statsAgent: "AGENT", statsSessions: "SESSIONS", statsWithUsage: "WITH USAGE", statsInput: "INPUT TOKENS", statsOutput: "OUTPUT TOKENS", statsCost: "COST (USD)",
+      statsFootnote: "Harnesses without recorded usage show '-'. Stats ignore the current filters.",
+      notesTitle: "Design Notes",
+      sidebarToggle: "Toggle library", language: "Language", switchToDark: "Switch to dark mode", switchToLight: "Switch to light mode",
+      sessionResults: "Session results", sessionDetail: "Session detail",
+      chooseAgent: "Choose agent", chooseTime: "Updated", chooseProject: "Project directory", suggestedProjects: "Suggested projects",
+      optionsTitle: "Search options", allProjects: "All projects", clearProject: "Clear project directory",
+      pageLabel: (page, total) => `Page ${page} of ${total}`,
+      completed: "Completed", pending: "Pending",
+    },
+  };
+
+  const agents = [
+    { id: "claude-code", name: "Claude Code", c1: "#E6A07D", c2: "#BB6242", glyph: "C" },
+    { id: "codex", name: "Codex", c1: "#79A9F2", c2: "#3568CE", glyph: "X" },
+    { id: "cursor", name: "Cursor", c1: "#8B8AF0", c2: "#4B48B9", glyph: "U" },
+    { id: "codebuddy-cn", name: "CodeBuddy CN", c1: "#59C5A2", c2: "#20826A", glyph: "B" },
+    { id: "gemini-cli", name: "Gemini CLI", c1: "#9A93F0", c2: "#5A50C0", glyph: "G" },
+    { id: "kimi-code", name: "Kimi Code", c1: "#6BB2E5", c2: "#2C72AE", glyph: "K" },
+    { id: "opencode", name: "OpenCode", c1: "#A3AAB5", c2: "#5D6573", glyph: "O" },
+    { id: "qoder-cn", name: "Qoder CN", c1: "#D5A0E8", c2: "#8B4FAE", glyph: "Q" },
+  ];
+  const agentById = Object.fromEntries(agents.map((agent) => [agent.id, agent]));
+  const appIcon = (id, size = "") => {
+    const agent = agentById[id] || agents[0];
+    return `<span class="app-icon ${size ? "app-icon--" + size : ""}" style="--c1:${agent.c1};--c2:${agent.c2}" aria-hidden="true">${h(agent.glyph)}</span>`;
+  };
+
+  const seedSessions = [
+    { ref: "claude-code:8f3a2c1d", harness: "claude-code", hours: 2, cwd: "/Users/example/Projects/atlas-web", branch: "main", model: "demo-model-1", archived: false,
+      title: L("为设置页加入深色模式开关", "Add a dark mode toggle to settings"),
+      preview: L("补齐主题偏好持久化，并校验深浅色下的文字对比度。", "Persist the theme preference and verify text contrast in both appearances.") },
+    { ref: "codex:2b71e40a", harness: "codex", hours: 6, cwd: "/Users/example/Projects/orbit-notes", branch: "fix/auth", model: "demo-model-2", archived: false,
+      title: L("修复登录流程中的 PKCE 回调", "Fix the PKCE callback in the login flow"),
+      preview: L("回调参数校验失败时会中断授权，需要补上回归测试。", "Callback validation interrupts authorization; add a regression test.") },
+    { ref: "cursor:91c4d7e2", harness: "cursor", hours: 26, cwd: "/Users/example/Projects/aurora-kit", branch: "feat/cache", model: "demo-model-1", archived: false,
+      title: L("重构本地快照缓存的刷新逻辑", "Refactor the local snapshot refresh logic"),
+      preview: L("保持旧列表可读的同时，在后台重建快照。", "Rebuild the snapshot in the background without blanking the list.") },
+    { ref: "codebuddy-cn:4d8f0a17", harness: "codebuddy-cn", hours: 49, cwd: "/Users/example/Projects/beacon-api", branch: "main", model: "demo-model-3", archived: false,
+      title: L("为会话列表补充键盘导航", "Add keyboard navigation to the session list"),
+      preview: L("支持上下方向键、回车选中与焦点可见。", "Support arrow keys, Enter to select, and visible focus.") },
+    { ref: "gemini-cli:73a6b0f5", harness: "gemini-cli", hours: 76, cwd: "/Users/example/Projects/cedar-docs", branch: "docs/audit", model: "demo-model-2", archived: false,
+      title: L("统一深浅色下的对比度", "Align contrast across light and dark appearances"),
+      preview: L("次级文字与分隔线在外观切换后需要重新分级。", "Secondary text and separators need new semantic levels.") },
+    { ref: "kimi-code:0e59c3a8", harness: "kimi-code", hours: 120, cwd: "/Users/example/Projects/demo-console", branch: "main", model: "demo-model-1", archived: true,
+      title: L("整理发布包的校验和脚本", "Tidy the release checksum script"),
+      preview: L("归档于示例项目，保留以演示归档筛选。", "Archived sample project, kept to demonstrate archive filters.") },
+    { ref: "opencode:5c2e8d91", harness: "opencode", hours: 190, cwd: "/Users/example/Projects/ember-mobile", branch: "dev", model: "demo-model-3", archived: false,
+      title: L("排查全文检索的慢查询", "Investigate slow full-text queries"),
+      preview: L("对比两种检索模式的耗时差异。", "Compare latency across both search modes.") },
+    { ref: "qoder-cn:a71b4e63", harness: "qoder-cn", hours: 430, cwd: "/Users/example/Projects/flux-lab", branch: "main", model: "demo-model-2", archived: false,
+      title: L("编写适配器的合成测试夹具", "Write synthetic fixtures for adapters"),
+      preview: L("所有路径与对话内容均为合成示例。", "All paths and conversation text are synthetic.") },
+  ];
+
+  const promptSeeds = [
+    L("请先梳理现有实现，给出方案再动手。", "Review the current implementation and share a plan before editing."),
+    L("把需要保持不变的行为整理成清单。", "List the behavior that must stay unchanged."),
+    L("完成改动后补充一组回归测试。", "Add a regression test after the change."),
+    L("检查深浅色、紧凑模式与键盘操作。", "Check light/dark appearance, compact mode, and keyboard operation."),
+    L("最后总结进展，并列出未完成的待办。", "Summarize progress and list the remaining todos."),
+  ];
+
+  function buildPrompts(session) {
+    return Array.from({ length: 24 }, (_, index) => {
+      const base = promptSeeds[index % promptSeeds.length];
+      const round = Math.floor(index / promptSeeds.length) + 1;
+      const suffix = round > 1 ? L(`（续 · 第 ${round} 轮）`, ` (continued, round ${round})`) : L("", "");
+      return {
+        index: index + 1,
+        timestamp: new Date(now - (session.hours * 60 + (23 - index) * 7) * 60 * 1000).toISOString(),
+        text: L(base.zh + suffix.zh, base.en + suffix.en),
+      };
+    });
+  }
+
+  function buildExchanges(session) {
+    const prompts = buildPrompts(session);
+    const replies = [
+      L("已梳理相关实现，改动会集中在当前模块，并保持对外接口不变。", "I mapped the relevant code. Changes stay in this module and keep the public interface intact."),
+      L("已完成修改并补充回归用例，接下来核对深浅色与键盘行为。", "The change and regression cases are in place. Next I'll verify appearance and keyboard behavior."),
+      L("检查完成。当前进展与剩余待办已整理到概览中。", "Checks complete. Progress and remaining todos are summarized in the overview."),
+    ];
+    return prompts.slice(-3).map((prompt, index) => ({
+      user: prompt.text,
+      timestamp: prompt.timestamp,
+      assistant: replies[index],
+      tools: [{ name: index === 1 ? "Edit" : "Read", count: index + 2 }, { name: "Bash", count: 1 }],
+    }));
+  }
+
+  const sessions = seedSessions.map((seed) => {
+    const title = seed.title;
+    const first = L(
+      `请${title.zh}。要求保持现有 API 不变，并补充回归测试；所有路径与数据均使用合成示例。`,
+      `Please ${title.en.charAt(0).toLowerCase() + title.en.slice(1)}. Keep the existing API stable, add regression tests, and use synthetic paths and data.`
+    );
+    const last = L(
+      "再检查一下改动，确认深浅色、紧凑模式与键盘操作都正常，然后整理下一步。",
+      "Review the change once more, confirm both appearances, compact mode, and keyboard behavior, then outline next steps."
+    );
+    const summary = L(
+      `这次会话围绕「${title.zh}」展开。前半段梳理了相关实现与约束，确认不能改动对外接口；随后完成了核心修改，并补上回归用例。当前仍有一项待办未完成：需要在两种外观下核对文字对比度与焦点状态。${title.zh}的改动范围保持在示例项目内，没有写入任何真实的会话存储；后续可直接从「最近请求」继续，不必重新翻整份记录。`,
+      `This session focuses on "${title.en}". The first half mapped the implementation and constraints, confirming the public interface must stay unchanged. The core change and regression cases are complete. One todo remains: verify text contrast and focus states in both appearances. The scope stays inside a synthetic example project; nothing was written to a real session store. Pick up from the latest request without rereading the transcript.`
+    );
+    return {
+      ...seed,
+      updated: hoursAgo(seed.hours),
+      started: hoursAgo(seed.hours + 3),
+      path: `/Users/example/Library/Application Support/example/sessions/${seed.ref.replace(":", "-")}.jsonl`,
+      first_prompt: first,
+      last_prompt: last,
+      compact_summary: summary,
+      todos: [
+        { status: "completed", subject: L("梳理现有实现与约束", "Review implementation and constraints") },
+        { status: "completed", subject: L("补上回归测试用例", "Add regression test cases") },
+        { status: "pending", subject: L("核对深浅色下的对比度与焦点状态", "Verify contrast and focus in both appearances") },
+      ],
+      edited_files: [
+        { path: `${seed.cwd}/src/feature.ts`, count: 2 },
+        { path: `${seed.cwd}/src/theme.ts`, count: 1 },
+        { path: `${seed.cwd}/tests/feature.test.ts`, count: 1 },
+      ],
+      recent_tools: [
+        { name: "Read", detail: `${seed.cwd}/src/feature.ts` },
+        { name: "Edit", detail: `${seed.cwd}/src/theme.ts` },
+        { name: "Bash", detail: "python3 -m unittest discover -s tests" },
+      ],
+      tool_counts: { Read: 8, Edit: 4, Bash: 2 },
+      resume_argv: ["fms", "resume", seed.ref],
+      turn_count: 24,
+      prompts: buildPrompts(seed),
+      exchanges: buildExchanges(seed),
+    };
+  });
+
+  const state = {
+    locale: "zh",
+    query: "",
+    quick: "all",
+    harness: "",
+    since: "",
+    cwd: "",
+    archived: false,
+    deep: false,
+    compact: false,
+    searching: false,
+    selectedRef: sessions[0].ref,
+    tab: "overview",
+    promptOrder: "oldest",
+    promptPage: 0,
+    sheet: null,
+    popoverKind: null,
+    popoverAnchor: null,
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+  const t = (key, ...args) => {
+    const value = I18N[state.locale][key] ?? I18N.zh[key];
+    return typeof value === "function" ? value(...args) : (value ?? key);
+  };
+  const tx = (value) => (value && typeof value === "object" && ("zh" in value || "en" in value)) ? (value[state.locale] ?? value.zh) : value;
+  const agentName = (id) => (agentById[id] || { name: id }).name;
+  const shortPath = (value) => {
+    if (!value) return t("notRecorded");
+    const parts = value.split("/").filter(Boolean);
+    return "…/" + parts.slice(-2).join("/");
+  };
+  const hoursSince = (iso) => (Date.now() - new Date(iso).getTime()) / 3600000;
+
+  function relativeTime(iso) {
+    const rtf = new Intl.RelativeTimeFormat(state.locale === "zh" ? "zh-CN" : "en", { numeric: "auto" });
+    const hours = hoursSince(iso);
+    if (hours < 1) return rtf.format(-Math.max(1, Math.round(hours * 60)), "minute");
+    if (hours < 24) return rtf.format(-Math.round(hours), "hour");
+    if (hours < 24 * 7) return rtf.format(-Math.round(hours / 24), "day");
+    return rtf.format(-Math.round(hours / (24 * 7)), "week");
+  }
+  function formatDate(iso) {
+    return new Intl.DateTimeFormat(state.locale === "zh" ? "zh-CN" : "en-US", {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+    }).format(new Date(iso));
+  }
+
+  function filteredSessions() {
+    const query = state.query.trim().toLowerCase();
+    const maxHours = { "24h": 24, "7d": 24 * 7, "2w": 24 * 14 }[state.since];
+    return sessions.filter((session) => {
+      if (state.quick === "archived" && !session.archived) return false;
+      if (state.quick === "recent" && hoursSince(session.updated) > 24 * 7) return false;
+      if (!state.archived && state.quick !== "archived" && session.archived) return false;
+      if (state.harness && session.harness !== state.harness) return false;
+      if (maxHours && hoursSince(session.updated) > maxHours) return false;
+      if (state.cwd && !session.cwd.startsWith(state.cwd)) return false;
+      if (!query) return true;
+      const text = [
+        tx(session.title), tx(session.preview), session.cwd, session.harness, session.ref,
+        tx(session.first_prompt), tx(session.last_prompt), tx(session.compact_summary),
+        ...(state.deep ? session.prompts.map((prompt) => tx(prompt.text)) : []),
+      ].join(" ").toLowerCase();
+      return text.includes(query);
+    }).sort((a, b) => {
+      if (query) {
+        const score = (item) => tx(item.title).toLowerCase().includes(query) ? 2 : (tx(item.preview).toLowerCase().includes(query) ? 1 : 0);
+        const difference = score(b) - score(a);
+        if (difference) return difference;
+      }
+      return new Date(b.updated) - new Date(a.updated);
+    });
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = state.locale === "zh" ? "zh-CN" : "en";
+    document.title = t("documentTitle");
+    document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-aria]").forEach((node) => { node.setAttribute("aria-label", t(node.dataset.i18nAria)); });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => { node.setAttribute("placeholder", t(node.dataset.i18nPlaceholder)); });
+    $("#themeButton").setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? t("switchToLight") : t("switchToDark"));
+  }
+
+  function renderAgentNav() {
+    const unarchived = sessions.filter((item) => !item.archived);
+    $("#agentNav").innerHTML = [
+      `<button class="side-item" type="button" data-action="agent" data-agent="">
+        <svg class="icon"><use href="#i-layers"></use></svg>
+        <span class="side-item__label">${h(t("allAgents"))}</span>
+        <span class="side-item__count">${unarchived.length}</span>
+      </button>`,
+      ...agents.map((agent) => `<button class="side-item" type="button" data-action="agent" data-agent="${h(agent.id)}">
+        ${appIcon(agent.id)}
+        <span class="side-item__label">${h(agent.name)}</span>
+        <span class="side-item__count">${unarchived.filter((item) => item.harness === agent.id).length}</span>
+      </button>`),
+    ].join("");
+  }
+
+  function renderSidebar() {
+    $("#countAll").textContent = sessions.filter((item) => !item.archived).length;
+    $("#countRecent").textContent = sessions.filter((item) => !item.archived && hoursSince(item.updated) <= 24 * 7).length;
+    $("#countArchived").textContent = sessions.filter((item) => item.archived).length;
+    document.querySelectorAll("#quickNav .side-item").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.quick === state.quick);
+    });
+    document.querySelectorAll("#agentNav .side-item").forEach((button) => {
+      button.classList.toggle("is-active", (button.dataset.agent || "") === state.harness);
+    });
+  }
+
+  function renderChipLabels() {
+    const sinceLabels = { "": t("anyTime"), "24h": t("last24"), "7d": t("last7"), "2w": t("last2w") };
+    $("#chipAgentLabel").textContent = state.harness ? agentName(state.harness) : t("allAgents");
+    $("#chipSinceLabel").textContent = sinceLabels[state.since] || t("anyTime");
+    $("#chipProjectLabel").textContent = state.cwd ? shortPath(state.cwd) : t("project");
+    const chips = { agent: Boolean(state.harness), since: Boolean(state.since), project: Boolean(state.cwd), options: state.archived || state.deep };
+    document.querySelectorAll("#filterBar .chip").forEach((chip) => chip.classList.toggle("is-active", Boolean(chips[chip.dataset.chip])));
+  }
+
+  function renderList() {
+    const list = $("#sessionList");
+    const results = filteredSessions();
+    if (state.selectedRef && !results.some((item) => item.ref === state.selectedRef)) {
+      state.selectedRef = results.length ? results[0].ref : null;
+      state.tab = "overview";
+      state.promptPage = 0;
+    }
+    if (state.searching) {
+      list.innerHTML = Array.from({ length: 5 }, () => `<div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>`).join("");
+      return;
+    }
+    if (!results.length) {
+      list.innerHTML = `<div class="empty-list">
+        <div class="empty-icon">${icon("search", "icon icon--lg")}</div>
+        <h3>${h(t("noResults"))}</h3>
+        <p>${h(t("noResultsHint"))}</p>
+        <button class="text-link" type="button" data-action="clear-filters">${h(t("clearFilters"))}</button>
+      </div>`;
+      return;
+    }
+    const groups = [
+      { key: "today", label: t("today"), items: results.filter((item) => hoursSince(item.updated) < 24) },
+      { key: "week", label: t("thisWeek"), items: results.filter((item) => hoursSince(item.updated) >= 24 && hoursSince(item.updated) < 24 * 7) },
+      { key: "earlier", label: t("earlier"), items: results.filter((item) => hoursSince(item.updated) >= 24 * 7) },
+    ];
+    let index = 0;
+    list.innerHTML = groups.filter((group) => group.items.length).map((group) => `
+      <p class="group-label">${h(group.label)}</p>
+      ${group.items.map((session) => {
+        const order = index++;
+        return `<button class="session-card ${session.ref === state.selectedRef ? "is-selected" : ""}" type="button"
+          style="--i:${order}" data-action="select-session" data-ref="${h(session.ref)}"
+          aria-label="${h(tx(session.title) + ", " + agentName(session.harness) + ", " + relativeTime(session.updated))}">
+          <span class="session-card__top">
+            ${appIcon(session.harness, "md")}
+            <span class="session-card__agent">${h(agentName(session.harness))}</span>
+            ${session.archived ? `<span class="archived-pill">${h(t("archivedBadge"))}</span>` : ""}
+            <time class="session-card__time" datetime="${h(session.updated)}">${h(relativeTime(session.updated))}</time>
+          </span>
+          <span class="session-card__title">${h(tx(session.title))}</span>
+          <span class="session-card__preview">${h(tx(session.preview))}</span>
+          <span class="session-card__footer">${icon("folder")}<span title="${h(session.cwd)}">${h(shortPath(session.cwd))}</span></span>
+        </button>`;
+      }).join("")}
+    `).join("");
+  }
+
+  function foldableBlock(text, extraClass = "") {
+    const value = h(text);
+    const folded = text.length > 190;
+    return `<p class="prose ${folded ? "is-folded" : ""} ${extraClass}">${value}</p>
+      ${folded ? `<button class="fold-button" type="button" data-action="toggle-fold">${h(t("showMore"))}</button>` : ""}`;
+  }
+
+  function overviewHTML(session) {
+    const sections = [
+      `<section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("task"))}</h2>${icon("sparkles", "icon icon--sm")}</div>${foldableBlock(tx(session.first_prompt))}</section>`,
+      `<section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("latestRequest"))}</h2><span class="section-tag">${h(relativeTime(session.updated))}</span></div>${foldableBlock(tx(session.last_prompt), "prose--muted")}</section>`,
+      `<section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("compactSummary"))}</h2><span class="section-tag">${h(formatDate(session.updated))}</span></div>${foldableBlock(tx(session.compact_summary))}</section>`,
+    ];
+    const todos = session.todos.map((todo) => {
+      const done = todo.status === "completed";
+      return `<div class="list-row"><span class="todo-dot ${done ? "todo-dot--done" : ""}"></span><span class="list-row__label">${h(tx(todo.subject))}</span><span class="todo-status">${h(done ? t("completed") : t("pending"))}</span></div>`;
+    }).join("");
+    const files = session.edited_files.map((file) => `<div class="list-row"><span class="list-row__label mono-path" title="${h(file.path)}">${h(shortPath(file.path))}</span><span class="list-row__count">×${file.count}</span></div>`).join("");
+    const tools = session.recent_tools.map((tool) => `<span class="tool-chip" title="${h(tool.detail)}">${h(tool.name)}</span>`).join("");
+    sections.push(`<div class="overview-grid">
+      <section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("todos"))}</h2><span class="section-tag">${session.todos.length}</span></div><div class="list-rows">${todos}</div></section>
+      <section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("editedFiles"))}</h2><span class="section-tag">${session.edited_files.length}</span></div><div class="list-rows">${files}</div></section>
+    </div>`);
+    sections.push(`<section class="section-card"><div class="section-head"><h2 class="section-title">${h(t("recentTools"))}</h2>${icon("terminal", "icon icon--sm")}</div><div class="tool-chips">${tools}</div></section>`);
+    return sections.join("");
+  }
+
+  function promptsHTML(session) {
+    const all = state.promptOrder === "newest" ? [...session.prompts].reverse() : session.prompts;
+    const pageSize = 20;
+    const pages = Math.max(1, Math.ceil(all.length / pageSize));
+    state.promptPage = Math.min(state.promptPage, pages - 1);
+    const visible = all.slice(state.promptPage * pageSize, (state.promptPage + 1) * pageSize);
+    return `<div class="prompt-toolbar">
+      <span class="prompt-total">${h(t("promptTotal", all.length))}</span>
+      <select class="mini-select" id="promptOrder" aria-label="${h(t("promptOrder"))}">
+        <option value="oldest" ${state.promptOrder === "oldest" ? "selected" : ""}>${h(t("oldestFirst"))}</option>
+        <option value="newest" ${state.promptOrder === "newest" ? "selected" : ""}>${h(t("newestFirst"))}</option>
+      </select>
+      <button class="page-button" type="button" data-action="prompt-page" data-dir="-1" ${state.promptPage === 0 ? "disabled" : ""}>${h(t("previous"))}</button>
+      <button class="page-button" type="button" data-action="prompt-page" data-dir="1" ${state.promptPage >= pages - 1 ? "disabled" : ""}>${h(t("next"))}</button>
+      <span class="section-tag">${h(t("pageLabel", state.promptPage + 1, pages))}</span>
+    </div>
+    <div>${visible.map((prompt) => `<article class="prompt-item">
+      <span class="prompt-index">${String(prompt.index).padStart(2, "0")}</span>
+      <div><time class="prompt-time" datetime="${h(prompt.timestamp)}">${h(formatDate(prompt.timestamp))}</time>${foldableBlock(tx(prompt.text))}</div>
+    </article>`).join("")}</div>`;
+  }
+
+  function recentHTML(session) {
+    if (!session.exchanges.length) return `<p class="prose prose--muted">${h(t("noTurns"))}</p>`;
+    return session.exchanges.map((exchange) => {
+      const tools = exchange.tools.map((tool) => `${tool.name} ×${tool.count}`).join(" · ");
+      return `<article class="turn turn--user">
+        <h2 class="turn-label">${h(t("roleUser"))} · ${h(formatDate(exchange.timestamp))}</h2>
+        <div class="bubble bubble--user">${h(tx(exchange.user))}</div>
+      </article>
+      <article class="turn">
+        <h2 class="turn-label">${h(t("roleAssistant"))}</h2>
+        <div class="bubble bubble--assistant">${h(tx(exchange.assistant))}</div>
+        <div class="turn-tools">${h(t("toolsUsed"))}: ${h(tools)}</div>
+      </article>`;
+    }).join("");
+  }
+
+  function renderDetail() {
+    const root = $("#detailRoot");
+    const session = sessions.find((item) => item.ref === state.selectedRef);
+    if (!session) {
+      root.innerHTML = `<div class="detail-empty">
+        <div class="empty-orbit">${icon("sparkles")}</div>
+        <p class="eyebrow">${h(t("restoreContext"))}</p>
+        <h2>${h(t("emptyHeadline"))}<br><em>${h(t("emptyHeadlineAccent"))}</em></h2>
+        <p>${h(t("emptyDesc"))}</p>
+        <div class="empty-hint">${icon("chevron-left", "icon icon--sm")}<span>${h(t("selectHint"))}</span></div>
+      </div>`;
+      return;
+    }
+    const tabIndex = ["overview", "prompts", "recent"].indexOf(state.tab);
+    root.innerHTML = `<div class="detail-inner">
+      <button class="back-button" type="button" data-action="back-to-list">${icon("chevron-left", "icon icon--sm")}${h(t("back"))}</button>
+      <div class="detail-hero">
+        <div class="detail-hero__top">
+          ${appIcon(session.harness, "lg")}
+          <div class="detail-hero__meta"><span class="detail-hero__agent">${h(agentName(session.harness))}${session.archived ? " · " + h(t("archivedBadge")) : ""}</span><span class="detail-hero__ref">${h(session.ref)}</span></div>
+        </div>
+        <h1 class="detail-title">${h(tx(session.title))}</h1>
+        <div class="detail-actions">
+          <button class="pill pill--primary" type="button" data-action="copy-resume" title="${h(session.resume_argv.join(" "))}">
+            <span>${h(t("resumeCommand"))}</span><span class="pill__circle">${icon("arrow-right")}</span>
+          </button>
+          <button class="pill" type="button" data-action="copy-ref">${icon("copy")}<span>${h(t("copyRef"))}</span></button>
+          <button class="pill" type="button" data-action="copy-path">${icon("folder")}<span>${h(t("copyPath"))}</span></button>
+        </div>
+      </div>
+      <dl class="meta-card">
+        <div class="meta-cell"><dt>${h(t("updated"))}</dt><dd title="${h(formatDate(session.updated))}">${h(formatDate(session.updated))}</dd></div>
+        <div class="meta-cell"><dt>${h(t("projectDir"))}</dt><dd title="${h(session.cwd)}">${h(shortPath(session.cwd))}</dd></div>
+        <div class="meta-cell"><dt>${h(t("branch"))}</dt><dd>${h(session.branch || t("notRecorded"))}</dd></div>
+        <div class="meta-cell"><dt>${h(t("model"))}</dt><dd>${h(session.model || t("notRecorded"))}</dd></div>
+      </dl>
+      <div class="segmented" role="tablist" aria-label="${h(t("sessionDetail"))}">
+        <span class="segmented__indicator" id="segIndicator" style="transform:translateX(${tabIndex * 100}%)" aria-hidden="true"></span>
+        ${[["overview", "overview"], ["prompts", "prompts"], ["recent", "recent"]].map(([id, label]) => `<button class="segment-btn" type="button" role="tab" id="tab-${id}" data-action="tab" data-tab="${id}" aria-selected="${state.tab === id}" aria-controls="tabPanel" tabindex="${state.tab === id ? "0" : "-1"}">${h(t(label))}</button>`).join("")}
+      </div>
+      <div class="tab-panel" id="tabPanel" role="tabpanel" tabindex="0" aria-labelledby="tab-${state.tab}"></div>
+    </div>`;
+    updateTab();
+  }
+
+  function updateTab() {
+    const panel = $("#tabPanel");
+    if (!panel) return;
+    const session = sessions.find((item) => item.ref === state.selectedRef);
+    if (!session) return;
+    const tabIndex = ["overview", "prompts", "recent"].indexOf(state.tab);
+    $("#segIndicator").style.transform = `translateX(${tabIndex * 100}%)`;
+    document.querySelectorAll(".segment-btn").forEach((button) => {
+      const active = button.dataset.tab === state.tab;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", "tab-" + state.tab);
+    panel.innerHTML = state.tab === "overview" ? overviewHTML(session) : state.tab === "prompts" ? promptsHTML(session) : recentHTML(session);
+  }
+
+  function renderAll() {
+    applyI18n();
+    renderAgentNav();
+    renderSidebar();
+    renderChipLabels();
+    renderList();
+    renderDetail();
+  }
+
+  function selectSession(ref) {
+    state.selectedRef = ref;
+    state.tab = "overview";
+    state.promptPage = 0;
+    renderList();
+    renderDetail();
+    $("#detailPane").scrollTop = 0;
+    if (window.matchMedia("(max-width: 760px)").matches) $("#windowBody").classList.add("show-detail");
+  }
+
+  function runFilter() {
+    renderList();
+    renderDetail();
+  }
+
+  function popoverHTML(kind) {
+    const option = (label, value, active, kindName, iconHTML = "") => `<button class="pop-option ${active ? "is-active" : ""}" type="button" role="menuitemradio" aria-checked="${active}" data-action="pop-option" data-kind="${kindName}" data-value="${h(value)}">
+      ${iconHTML}<span class="pop-option__label">${h(label)}</span>${icon("check", "icon icon--sm pop-option__check")}
+    </button>`;
+    if (kind === "agent") {
+      const options = [option(t("allAgents"), "", !state.harness, "agent", `<svg class="icon icon--sm"><use href="#i-layers"></use></svg>`)]
+        .concat(agents.map((agent) => option(agent.name, agent.id, state.harness === agent.id, "agent", appIcon(agent.id))));
+      return `<p class="popover-title">${h(t("chooseAgent"))}</p>${options.join("")}`;
+    }
+    if (kind === "since") {
+      return `<p class="popover-title">${h(t("chooseTime"))}</p>${[
+        ["", t("anyTime")], ["24h", t("last24")], ["7d", t("last7")], ["2w", t("last2w")],
+      ].map(([value, label]) => option(label, value, state.since === value, "since")).join("")}`;
+    }
+    if (kind === "project") {
+      const paths = [...new Set(sessions.map((item) => item.cwd))];
+      return `<p class="popover-title">${h(t("chooseProject"))}</p>
+        <input class="pop-input" id="projectInput" type="text" value="${h(state.cwd)}" placeholder="/Users/example/Projects/my-app" aria-label="${h(t("chooseProject"))}">
+        <div class="pop-divider"></div>
+        <p class="popover-title">${h(t("suggestedProjects"))}</p>
+        ${option(t("allProjects"), "", !state.cwd, "project")}
+        ${paths.map((path) => option(shortPath(path), path, state.cwd === path, "project", icon("folder", "icon icon--sm"))).join("")}
+        <div class="pop-divider"></div>
+        <button class="pop-option" type="button" data-action="clear-project">${icon("x", "icon icon--sm")}<span class="pop-option__label">${h(t("clearProject"))}</span></button>`;
+    }
+    return `<p class="popover-title">${h(t("optionsTitle"))}</p>
+      <button class="pop-switch-row" type="button" role="switch" aria-checked="${state.archived}" data-action="toggle-archived">
+        <span>${h(t("includeArchived"))}</span><span class="switch" aria-hidden="true"></span>
+      </button>
+      <button class="pop-switch-row" type="button" role="switch" aria-checked="${state.deep}" data-action="toggle-deep">
+        <span>${h(t("deepSearch"))} <span class="section-tag">${h(t("slower"))}</span></span><span class="switch" aria-hidden="true"></span>
+      </button>
+      <div class="pop-divider"></div>
+      <button class="pop-option" type="button" data-action="rescan">${icon("refresh", "icon icon--sm")}<span class="pop-option__label">${h(t("rescan"))}</span></button>`;
+  }
+
+  function positionPopover(anchor) {
+    const popover = $("#popover");
+    const rect = anchor.getBoundingClientRect();
+    const width = popover.offsetWidth;
+    const height = popover.offsetHeight;
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    const top = Math.min(rect.bottom + 8, window.innerHeight - height - 12);
+    popover.style.left = left + "px";
+    popover.style.top = Math.max(12, top) + "px";
+  }
+
+  function openPopover(kind, anchor) {
+    const popover = $("#popover");
+    state.popoverKind = kind;
+    state.popoverAnchor = anchor;
+    popover.innerHTML = popoverHTML(kind);
+    popover.hidden = false;
+    positionPopover(anchor);
+    document.querySelectorAll("#filterBar .chip").forEach((chip) => chip.setAttribute("aria-expanded", String(chip === anchor)));
+    const input = $("#projectInput");
+    if (input) setTimeout(() => input.focus(), 30);
+  }
+
+  function closePopover() {
+    $("#popover").hidden = true;
+    state.popoverKind = null;
+    state.popoverAnchor = null;
+    document.querySelectorAll("#filterBar .chip").forEach((chip) => chip.setAttribute("aria-expanded", "false"));
+  }
+
+  function statsHTML() {
+    const rows = agents.map((agent, index) => {
+      const count = sessions.filter((item) => item.harness === agent.id).length;
+      const hasUsage = index !== agents.length - 1;
+      return `<tr>
+        <td><span class="agent-cell">${appIcon(agent.id)}<span>${h(agent.name)}</span></span></td>
+        <td>${count}</td><td>${hasUsage ? count : "-"}</td>
+        <td>${hasUsage ? (count * 18432 + 4211).toLocaleString(state.locale === "zh" ? "zh-CN" : "en-US") : "-"}</td>
+        <td>${hasUsage ? (count * 3276 + 814).toLocaleString(state.locale === "zh" ? "zh-CN" : "en-US") : "-"}</td>
+        <td>${hasUsage ? "$" + (count * 0.42 + 0.13).toFixed(2) : "-"}</td>
+      </tr>`;
+    }).join("");
+    return `<table class="stats-table">
+      <thead><tr><th>${h(t("statsAgent"))}</th><th>${h(t("statsSessions"))}</th><th>${h(t("statsWithUsage"))}</th><th>${h(t("statsInput"))}</th><th>${h(t("statsOutput"))}</th><th>${h(t("statsCost"))}</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table><p class="stats-footnote">${h(t("statsFootnote"))}</p>`;
+  }
+
+  function notesHTML() {
+    const notes = [
+      ["list", L("SF Pro 与字阶", "SF Pro & type scale"), L("使用 -apple-system / SF Pro / PingFang SC；34pt 大标题、15pt 正文、11pt 眉题，字距随字号收紧。", "Use -apple-system / SF Pro / PingFang SC; 34pt large title, 15pt body, 11pt eyebrow, with optical letter spacing.")],
+      ["layers", L("材质与层次", "Materials & depth"), L("窗口双层边框、半透明 vibrancy、0.5px hairline、环境光与漫反射阴影；毛玻璃只用于固定层。", "Double-bezel window, translucent vibrancy, 0.5px hairlines, ambient light and diffuse shadows; blur only on fixed layers.")],
+      ["sparkles", L("系统语义色", "Semantic system colors"), L("系统蓝 #0071E3 / #0A84FF 只用于可操作元素；文字、次级文字、分隔线全部语义化并自动适配深浅色。", "System blue is reserved for actions; label, secondary label, and separators are semantic tokens that adapt to appearance.")],
+      ["sidebar", L("三栏信息架构", "Three-column structure"), L("资料库 → 会话列表 → 上下文详情，沿用原产品的「检索 + 交接」模型；详情常驻，不用抽屉遮挡列表。", "Library → session list → context detail keeps the original search + handoff model; no drawer covers the list.")],
+      ["terminal", L("44pt 与键盘", "44pt targets & keyboard"), L("控件最小 34–44pt 触控区；⌘K 聚焦搜索、Esc 关闭、↑↓ 切换会话、Tab 与方向键操作分段控件。", "34–44pt hit targets; ⌘K focuses search, Esc closes, arrows move through sessions, and tabs support keyboard navigation.")],
+      ["clock", L("弹簧动效", "Spring-like motion"), L("统一 cubic-bezier(.32,.72,0,1)，仅动画 transform / opacity，入场错峰；尊重 prefers-reduced-motion。", "One cubic-bezier(.32,.72,0,1) spring, transform/opacity only, staggered entrances, and prefers-reduced-motion support.")],
+    ];
+    return `<div class="notes-grid">${notes.map(([symbol, title, body]) => `<div class="note-card">${icon(symbol)}<h3>${h(tx(title))}</h3><p>${h(tx(body))}</p></div>`).join("")}</div>`;
+  }
+
+  let lastFocused = null;
+  function openSheet(kind) {
+    lastFocused = document.activeElement;
+    state.sheet = kind;
+    $("#sheetTitle").textContent = kind === "stats" ? t("statsTitle") : t("notesTitle");
+    $("#sheetBody").innerHTML = kind === "stats" ? statsHTML() : notesHTML();
+    $("#overlay").hidden = false;
+    $(".sheet-close").focus();
+  }
+  function closeSheet() {
+    $("#overlay").hidden = true;
+    state.sheet = null;
+    if (lastFocused && lastFocused.isConnected) lastFocused.focus();
+  }
+
+  function showToast(message) {
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    toast.innerHTML = icon("check") + `<span>${h(message)}</span>`;
+    $("#toastStack").appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add("is-leaving");
+      setTimeout(() => toast.remove(), 320);
+    }, 2600);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+      document.body.appendChild(field);
+      field.select();
+      const ok = document.execCommand("copy");
+      field.remove();
+      if (!ok) throw error;
+    }
+  }
+
+  async function copyAction(kind) {
+    const session = sessions.find((item) => item.ref === state.selectedRef);
+    if (!session) return;
+    const payload = { ref: session.ref, path: session.path, resume: session.resume_argv.join(" ") }[kind];
+    try {
+      await copyText(payload);
+      showToast({ ref: t("copiedRef"), path: t("copiedPath"), resume: t("copiedResume") }[kind]);
+    } catch (error) {
+      showToast(t("copyFailed"));
+    }
+  }
+
+  function rescan() {
+    if (state.searching) return;
+    state.searching = true;
+    $("#refreshIcon").classList.add("is-spinning");
+    renderList();
+    setTimeout(() => {
+      state.searching = false;
+      $("#refreshIcon").classList.remove("is-spinning");
+      runFilter();
+      showToast(t("rescanDone"));
+    }, 850);
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("fms-prototype-theme", theme); } catch (error) { /* private mode */ }
+    $("#themeButton").setAttribute("aria-label", theme === "dark" ? t("switchToLight") : t("switchToDark"));
+  }
+
+  let searchTimer = null;
+  $("#globalSearch").addEventListener("input", (event) => {
+    clearTimeout(searchTimer);
+    const value = event.target.value;
+    searchTimer = setTimeout(() => { state.query = value; runFilter(); }, 130);
+  });
+  $("#globalSearch").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      clearTimeout(searchTimer);
+      state.query = event.target.value;
+      runFilter();
+    }
+  });
+
+  $("#langSelect").addEventListener("change", (event) => {
+    state.locale = event.target.value;
+    renderAll();
+    if (!$("#overlay").hidden) openSheet(state.sheet);
+  });
+
+  document.addEventListener("input", (event) => {
+    if (event.target.id === "projectInput") {
+      state.cwd = event.target.value.trim();
+      renderChipLabels();
+      runFilter();
+    }
+  });
+
+  document.addEventListener("change", (event) => {
+    if (event.target.id === "promptOrder") {
+      state.promptOrder = event.target.value;
+      state.promptPage = 0;
+      updateTab();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    const actionNode = event.target.closest("[data-action]");
+    const action = actionNode ? actionNode.dataset.action : null;
+
+    if (!action && !$("#popover").hidden && !event.target.closest("#popover")) closePopover();
+    if (action && !actionNode.closest("#popover") && action !== "chip" && !$("#popover").hidden) closePopover();
+
+    if (!action) return;
+    switch (action) {
+      case "select-session": selectSession(actionNode.dataset.ref); break;
+      case "quick":
+        state.quick = actionNode.dataset.quick;
+        state.archived = state.quick === "archived";
+        renderSidebar(); renderChipLabels(); runFilter();
+        break;
+      case "agent":
+        state.harness = actionNode.dataset.agent;
+        state.quick = "all";
+        renderSidebar(); renderChipLabels(); runFilter();
+        break;
+      case "chip": {
+        const kind = actionNode.dataset.chip;
+        if (state.popoverKind === kind) { closePopover(); break; }
+        openPopover(kind, actionNode);
+        break;
+      }
+      case "pop-option": {
+        const kind = actionNode.dataset.kind;
+        const value = actionNode.dataset.value;
+        if (kind === "agent") state.harness = value;
+        if (kind === "since") state.since = value;
+        if (kind === "project") { state.cwd = value; const input = $("#projectInput"); if (input) input.value = value; }
+        renderChipLabels(); renderSidebar(); runFilter(); closePopover();
+        break;
+      }
+      case "clear-project": state.cwd = ""; renderChipLabels(); runFilter(); closePopover(); break;
+      case "toggle-archived":
+      case "toggle-deep": {
+        const key = action === "toggle-archived" ? "archived" : "deep";
+        state[key] = !state[key];
+        actionNode.setAttribute("aria-checked", String(state[key]));
+        renderChipLabels(); runFilter();
+        break;
+      }
+      case "toggle-compact": {
+        state.compact = !state.compact;
+        actionNode.setAttribute("aria-checked", String(state.compact));
+        document.body.classList.toggle("compact", state.compact);
+        break;
+      }
+      case "theme": setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); break;
+      case "rescan": closePopover(); rescan(); break;
+      case "stats": openSheet("stats"); break;
+      case "notes": openSheet("notes"); break;
+      case "overlay-close": closeSheet(); break;
+      case "tab": state.tab = actionNode.dataset.tab; updateTab(); actionNode.focus(); break;
+      case "copy-ref": copyAction("ref"); break;
+      case "copy-path": copyAction("path"); break;
+      case "copy-resume": copyAction("resume"); break;
+      case "prompt-page": state.promptPage += Number(actionNode.dataset.dir); updateTab(); break;
+      case "toggle-fold": {
+        const prose = actionNode.closest(".section-card, .prompt-item").querySelector(".prose");
+        const folded = prose.classList.toggle("is-folded");
+        actionNode.textContent = folded ? t("showMore") : t("showLess");
+        break;
+      }
+      case "clear-filters":
+        state.query = ""; state.quick = "all"; state.harness = ""; state.since = ""; state.cwd = ""; state.archived = false; state.deep = false;
+        $("#globalSearch").value = "";
+        renderSidebar(); renderChipLabels(); runFilter();
+        break;
+      case "sidebar-toggle": $("#windowFrame").classList.toggle("is-sidebar-open"); break;
+      case "back-to-list": $("#windowBody").classList.remove("show-detail"); break;
+      default: break;
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const meta = event.metaKey || event.ctrlKey;
+    if (meta && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      $("#globalSearch").focus();
+      $("#globalSearch").select();
+      return;
+    }
+    if (event.key === "Escape") {
+      if (!$("#overlay").hidden) { closeSheet(); return; }
+      if (!$("#popover").hidden) { closePopover(); return; }
+      if (document.activeElement === $("#globalSearch")) { $("#globalSearch").blur(); return; }
+      $("#windowFrame").classList.remove("is-sidebar-open");
+      return;
+    }
+    if (event.key === "Tab" && !$("#overlay").hidden) {
+      const focusables = [...$("#overlay").querySelectorAll("button, [href], input, select, [tabindex]:not([tabindex='-1'])")].filter((node) => !node.disabled);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      return;
+    }
+    if (event.target.closest(".segmented") && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      const tabs = [...document.querySelectorAll(".segment-btn")];
+      const current = tabs.findIndex((tab) => tab.dataset.tab === state.tab);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      event.preventDefault();
+      state.tab = tabs[next].dataset.tab;
+      updateTab();
+      tabs[next].focus();
+      return;
+    }
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && document.activeElement === $("#globalSearch")) {
+      const cards = [...document.querySelectorAll(".session-card")];
+      if (!cards.length) return;
+      event.preventDefault();
+      const current = cards.findIndex((card) => card.dataset.ref === state.selectedRef);
+      const next = (current + (event.key === "ArrowDown" ? 1 : -1) + cards.length) % cards.length;
+      selectSession(cards[next].dataset.ref);
+    }
+    if (event.key === "Enter" && document.activeElement === $("#globalSearch")) {
+      const cards = [...document.querySelectorAll(".session-card")];
+      if (cards.length) { event.preventDefault(); selectSession(cards[0].dataset.ref); }
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (!$("#popover").hidden && state.popoverAnchor) positionPopover(state.popoverAnchor);
+  });
+
+  document.body.classList.toggle("compact", state.compact);
+  renderAll();
+})();
+</script>
+</body>
+</html>

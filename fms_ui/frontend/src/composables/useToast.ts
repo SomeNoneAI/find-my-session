@@ -1,30 +1,44 @@
 import { readonly, ref } from "vue";
 
-export interface ToastState {
+export interface ToastItem {
+  id: number;
   message: string;
   sticky: boolean;
-  visible: boolean;
+  leaving: boolean;
 }
 
-const state = ref<ToastState>({ message: "", sticky: false, visible: false });
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+const toasts = ref<ToastItem[]>([]);
+let nextId = 0;
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
-function hideToast(): void {
-  clearTimeout(toastTimer);
-  state.value = { ...state.value, visible: false };
+function removeToast(id: number): void {
+  const timer = timers.get(id);
+  if (timer) clearTimeout(timer);
+  timers.delete(id);
+  toasts.value = toasts.value.filter((toast) => toast.id !== id);
+}
+
+function dismissToast(id: number): void {
+  const toast = toasts.value.find((item) => item.id === id);
+  if (!toast || toast.leaving) return;
+  const timer = timers.get(id);
+  if (timer) clearTimeout(timer);
+  timers.delete(id);
+  toast.leaving = true;
+  setTimeout(() => removeToast(id), 300);
 }
 
 function showToast(message: string, options: { sticky?: boolean } = {}): void {
-  clearTimeout(toastTimer);
+  const id = (nextId += 1);
   const sticky = options.sticky === true;
-  state.value = { message, sticky, visible: true };
-  if (!sticky) toastTimer = setTimeout(hideToast, 2400);
+  toasts.value = [...toasts.value, { id, message, sticky, leaving: false }];
+  if (!sticky) timers.set(id, setTimeout(() => dismissToast(id), 2600));
 }
 
 export function useToast() {
   return {
-    toast: readonly(state),
+    toasts: readonly(toasts),
     showToast,
-    hideToast,
+    dismissToast,
   };
 }

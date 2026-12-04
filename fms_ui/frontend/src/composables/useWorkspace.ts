@@ -21,6 +21,8 @@ const SEARCH_LIMIT = 50;
 const PROMPT_LIMIT = 20;
 const POLL_ATTEMPTS = 12;
 
+export type QuickFilter = "all" | "recent" | "archived";
+
 export function useWorkspace() {
   const { showToast } = useToast();
 
@@ -32,6 +34,7 @@ export function useWorkspace() {
     archived: false,
     deep: false,
   });
+  const quick = ref<QuickFilter>("all");
 
   const sessions = ref<SessionSummaryDTO[]>([]);
   const selectedRef = ref<string | null>(null);
@@ -60,6 +63,15 @@ export function useWorkspace() {
     return "content";
   });
 
+  // The sidebar's quick nav maps onto server filters; "archived" has to
+  // include archived sessions first and then keep only archived ones here,
+  // because the API's `archived` flag means "include", not "only".
+  const visibleSessions = computed<SessionSummaryDTO[]>(() =>
+    quick.value === "archived"
+      ? sessions.value.filter((session) => session.archived)
+      : sessions.value,
+  );
+
   const resultsLabel = computed(() => {
     if (searchStatus.value === "ready") return t("readyToScan");
     if (searchStatus.value === "searching" || searchStatus.value === "refreshing") {
@@ -77,8 +89,8 @@ export function useWorkspace() {
       query: filters.query.trim(),
       harness: filters.harness,
       cwd: filters.cwd.trim(),
-      since: filters.since,
-      archived: filters.archived,
+      since: filters.since || (quick.value === "recent" ? "7d" : ""),
+      archived: quick.value === "archived" ? true : filters.archived,
       deep: filters.deep,
       limit: SEARCH_LIMIT,
     };
@@ -88,14 +100,15 @@ export function useWorkspace() {
     sessions.value = data.sessions;
     if (typeof data.revision === "number") revision.value = data.revision;
     searchStatus.value = "done";
-    if (!sessions.value.length) {
+    const visible = visibleSessions.value;
+    if (!visible.length) {
       selectedRef.value = null;
       detail.value = null;
       detailError.value = "";
       return;
     }
-    const retained = sessions.value.find((session) => session.ref === selectedRef.value);
-    const nextRef = (retained || sessions.value[0]).ref;
+    const retained = visible.find((session) => session.ref === selectedRef.value);
+    const nextRef = (retained || visible[0]).ref;
     if (nextRef === selectedRef.value && detail.value) return;
     void loadSession(nextRef);
   }
@@ -223,6 +236,12 @@ export function useWorkspace() {
     if (next === "prompts") void loadPrompts();
   }
 
+  function setQuick(value: QuickFilter): void {
+    if (quick.value === value) return;
+    quick.value = value;
+    filters.archived = value === "archived";
+  }
+
   function setPromptOrder(order: "oldest" | "newest"): void {
     promptOrder.value = order;
     promptOffset.value = 0;
@@ -245,7 +264,9 @@ export function useWorkspace() {
 
   return reactive({
     filters,
+    quick,
     sessions,
+    visibleSessions,
     selectedRef,
     detail,
     detailError,
@@ -265,6 +286,7 @@ export function useWorkspace() {
     loadSession,
     loadPrompts,
     selectTab,
+    setQuick,
     setPromptOrder,
     pagePrompts,
     loadHarnesses,

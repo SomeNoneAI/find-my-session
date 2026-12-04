@@ -2,25 +2,31 @@
 import { t } from "@/i18n";
 import { useToast } from "@/composables/useToast";
 
-const { toast, hideToast } = useToast();
+import Icon from "./Icon.vue";
+
+const { toasts, dismissToast } = useToast();
 </script>
 
 <template>
-  <div
-    class="toast"
-    :class="{ visible: toast.visible, sticky: toast.sticky }"
-    role="status"
-    aria-live="polite"
-  >
-    <span class="toast-message">{{ toast.message }}</span>
-    <button
-      v-if="toast.sticky"
-      class="toast-close"
-      type="button"
-      :aria-label="t('dismiss')"
-      @click="hideToast"
+  <div class="toast-stack" aria-live="polite" aria-atomic="false">
+    <div
+      v-for="item in toasts"
+      :key="item.id"
+      class="toast"
+      :class="{ 'is-leaving': item.leaving }"
+      role="status"
     >
-      {{ t("dismiss") }}
-    </button>
+      <Icon name="check" />
+      <span class="toast-message">{{ item.message }}</span>
+      <button
+        v-if="item.sticky"
+        class="toast-close"
+        type="button"
+        :aria-label="t('dismiss')"
+        @click="dismissToast(item.id)"
+      >
+        {{ t("dismiss") }}
+      </button>
+    </div>
   </div>
 </template>

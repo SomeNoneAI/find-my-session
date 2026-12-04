@@ -10,9 +10,11 @@ import type {
   TodoDTO,
   ToolCallDTO,
 } from "@/types";
-import { copyText, formatDate } from "@/utils";
+import { copyText, formatDate, harnessLabel, relativeDate, shortPath } from "@/utils";
 import { useToast } from "@/composables/useToast";
 
+import AgentIcon from "./AgentIcon.vue";
+import Icon from "./Icon.vue";
 import PromptListing from "./PromptListing.vue";
 import ProseBlock from "./ProseBlock.vue";
 
@@ -31,6 +33,7 @@ const emit = defineEmits<{
   selectTab: [tab: DetailTab];
   "update:promptOrder": [order: "oldest" | "newest"];
   pagePrompts: [direction: 1 | -1];
+  back: [];
 }>();
 
 const { showToast } = useToast();
@@ -41,6 +44,8 @@ const tabs: Array<{ id: DetailTab; label: string }> = [
   { id: "prompts", label: "userPrompts" },
   { id: "recent", label: "recentTurns" },
 ];
+
+const tabIndex = computed(() => Math.max(0, tabs.findIndex((item) => item.id === props.tab)));
 
 const detailTitle = computed(() => {
   if (props.detailError) return t("sessionReadFailed");
@@ -60,18 +65,9 @@ const sortedTodos = computed<TodoDTO[]>(() => {
   });
 });
 
-const showOverview = computed(() => {
-  const detail = props.detail;
-  if (!detail) return false;
-  return Boolean(
-    detail.first_prompt ||
-      (detail.last_prompt && detail.last_prompt !== detail.first_prompt) ||
-      detail.compact_summary ||
-      detail.todos.length ||
-      detail.edited_files.length ||
-      detail.recent_tools.length,
-  );
-});
+function todoDone(todo: TodoDTO): boolean {
+  return !openStatuses.has(todo.status || "");
+}
 
 function exchangeTools(tools: ToolCallDTO[]): string {
   if (!tools.length) return "";
@@ -139,10 +135,16 @@ watch(
 <template>
   <section ref="pane" class="detail-pane" :aria-label="t('sessionDetail')">
     <div v-if="view === 'empty'" class="detail-empty">
-      <div class="section-kicker"><span>02</span> <span>{{ t("restoreContext") }}</span></div>
-      <h1><span>{{ t("emptyHeadline") }}</span><br><em>{{ t("emptyHeadlineAccent") }}</em></h1>
+      <div class="empty-orbit">
+        <Icon name="sparkles" size="lg" />
+      </div>
+      <p class="eyebrow">{{ t("restoreContext") }}</p>
+      <h2>{{ t("emptyHeadline") }}<br ><em>{{ t("emptyHeadlineAccent") }}</em></h2>
       <p>{{ t("emptyDescription") }}</p>
-      <div class="empty-hint"><span class="hint-line"></span><span>{{ t("selectSessionHint") }}</span></div>
+      <div class="empty-hint">
+        <Icon name="chevron-left" size="sm" />
+        <span>{{ t("selectSessionHint") }}</span>
+      </div>
     </div>
 
     <div v-else-if="view === 'loading'" class="detail-loading">
@@ -150,53 +152,79 @@ watch(
       <p>{{ t("loadingDetail") }}</p>
     </div>
 
-    <article v-else class="detail-content">
-      <header class="detail-header">
-        <div class="detail-eyebrow">
-          <span class="harness-label">{{ detailError ? "ERROR" : detail?.harness }}</span>
-          <span v-if="!detailError && detail?.archived" class="archived-label">{{ t("archivedBadge") }}</span>
+    <div v-else class="detail-inner">
+      <button class="back-button" type="button" @click="emit('back')">
+        <Icon name="chevron-left" size="sm" />
+        {{ t("back") }}
+      </button>
+
+      <div class="detail-hero">
+        <div class="detail-hero__top">
+          <AgentIcon :harness="detail?.harness || ''" size="lg" />
+          <div class="detail-hero__meta">
+            <span class="detail-hero__agent">
+              {{ detailError ? "ERROR" : detail ? harnessLabel(detail.harness) : ""
+              }}<template v-if="!detailError && detail?.archived">
+                · {{ t("archivedBadge") }}</template>
+            </span>
+            <span class="detail-hero__ref">{{ detail?.ref }}</span>
+          </div>
         </div>
-        <h1>{{ detailTitle }}</h1>
-        <dl class="session-facts">
-          <div>
-            <dt>{{ t("factUpdated") }}</dt>
-            <dd>{{ detail ? formatDate(detail.updated) : "" }}</dd>
-          </div>
-          <div>
-            <dt>{{ t("factProject") }}</dt>
-            <dd :title="detail?.cwd || ''">{{ detail?.cwd || t("noProject") }}</dd>
-          </div>
-          <div v-if="detail?.branch">
-            <dt>{{ t("factBranch") }}</dt>
-            <dd :title="detail.branch">{{ detail.branch }}</dd>
-          </div>
-          <div v-if="detail?.model">
-            <dt>{{ t("factModel") }}</dt>
-            <dd :title="detail.model">{{ detail.model }}</dd>
-          </div>
-        </dl>
+        <h1 class="detail-title">{{ detailTitle }}</h1>
         <div class="detail-actions">
-          <button class="text-button" type="button" @click="copyRef">{{ t("copyRef") }}</button>
-          <button class="text-button" type="button" @click="copyPath">{{ t("copyPath") }}</button>
           <button
             v-if="detail?.resume_argv"
-            class="text-button"
+            class="pill pill--primary"
             type="button"
             :title="(detail.resume_argv || []).join(' ')"
             @click="copyResumeCommand"
           >
-            {{ t("resumeCommand") }}
+            <span>{{ t("resumeCommand") }}</span>
+            <span class="pill__circle"><Icon name="arrow-right" /></span>
+          </button>
+          <button class="pill" type="button" @click="copyRef">
+            <Icon name="copy" />
+            <span>{{ t("copyRef") }}</span>
+          </button>
+          <button class="pill" type="button" @click="copyPath">
+            <Icon name="folder" />
+            <span>{{ t("copyPath") }}</span>
           </button>
         </div>
-      </header>
+      </div>
 
-      <nav class="detail-tabs" role="tablist" :aria-label="t('detailTabs')" @keydown="onTabKeydown">
+      <dl class="meta-card">
+        <div class="meta-cell">
+          <dt>{{ t("factUpdated") }}</dt>
+          <dd :title="detail ? formatDate(detail.updated) : ''">
+            {{ detail ? formatDate(detail.updated) : "" }}
+          </dd>
+        </div>
+        <div class="meta-cell">
+          <dt>{{ t("factProject") }}</dt>
+          <dd :title="detail?.cwd || ''">{{ shortPath(detail?.cwd) }}</dd>
+        </div>
+        <div class="meta-cell">
+          <dt>{{ t("factBranch") }}</dt>
+          <dd :title="detail?.branch || ''">{{ detail?.branch || t("notRecorded") }}</dd>
+        </div>
+        <div class="meta-cell">
+          <dt>{{ t("factModel") }}</dt>
+          <dd :title="detail?.model || ''">{{ detail?.model || t("notRecorded") }}</dd>
+        </div>
+      </dl>
+
+      <div class="segmented" role="tablist" :aria-label="t('detailTabs')" @keydown="onTabKeydown">
+        <span
+          class="segmented__indicator"
+          :style="{ transform: `translateX(${tabIndex * 100}%)` }"
+          aria-hidden="true"
+        ></span>
         <button
           v-for="item in tabs"
           :id="`tab-${item.id}`"
           :key="item.id"
-          class="detail-tab"
-          :class="{ active: tab === item.id }"
+          class="segment-btn"
           type="button"
           role="tab"
           :aria-selected="tab === item.id ? 'true' : 'false'"
@@ -206,59 +234,99 @@ watch(
         >
           {{ t(item.label) }}
         </button>
-      </nav>
+      </div>
 
-      <div id="detail-panel" class="detail-panel" role="tabpanel" tabindex="0" :aria-labelledby="`tab-${tab}`">
+      <div
+        id="detail-panel"
+        class="tab-panel"
+        role="tabpanel"
+        tabindex="0"
+        :aria-labelledby="`tab-${tab}`"
+      >
         <div v-if="detailError" class="inline-error">{{ detailError }}</div>
+
         <template v-else-if="detail">
           <div v-if="tab === 'overview'">
-            <p v-if="!showOverview" class="muted-note">{{ t("noOverview") }}</p>
-            <section v-if="detail.first_prompt" class="content-section">
-              <h2 class="content-heading">{{ t("task") }}</h2>
-              <ProseBlock :text="detail.first_prompt" style-class="task-block" />
+            <p v-if="
+              !detail.first_prompt &&
+              !(detail.last_prompt && detail.last_prompt !== detail.first_prompt) &&
+              !detail.compact_summary &&
+              !detail.todos.length &&
+              !detail.edited_files.length &&
+              !detail.recent_tools.length
+            " class="prose prose--muted">
+              {{ t("noOverview") }}
+            </p>
+            <section v-if="detail.first_prompt" class="section-card">
+              <div class="section-head">
+                <h2 class="section-title">{{ t("task") }}</h2>
+                <Icon name="sparkles" size="sm" />
+              </div>
+              <ProseBlock :text="detail.first_prompt" />
             </section>
             <section
               v-if="detail.last_prompt && detail.last_prompt !== detail.first_prompt"
-              class="content-section"
+              class="section-card"
             >
-              <h2 class="content-heading">{{ t("latestRequest") }}</h2>
-              <ProseBlock :text="detail.last_prompt" />
+              <div class="section-head">
+                <h2 class="section-title">{{ t("latestRequest") }}</h2>
+                <span class="section-tag">{{ relativeDate(detail.updated) }}</span>
+              </div>
+              <ProseBlock :text="detail.last_prompt" style-class="prose--muted" />
             </section>
-            <section v-if="detail.compact_summary" class="content-section">
-              <h2 class="content-heading">{{ t("compactSummary") }}</h2>
-              <ProseBlock :text="detail.compact_summary" style-class="summary-block" />
+            <section v-if="detail.compact_summary" class="section-card">
+              <div class="section-head">
+                <h2 class="section-title">{{ t("compactSummary") }}</h2>
+                <span class="section-tag">{{ formatDate(detail.updated) }}</span>
+              </div>
+              <ProseBlock :text="detail.compact_summary" />
             </section>
-            <div v-if="detail.todos.length || detail.edited_files.length" class="overview-columns">
-              <section v-if="detail.todos.length" class="content-section">
-                <h2 class="content-heading">{{ t("todos", { count: detail.todos.length }) }}</h2>
-                <ul class="todo-list">
-                  <li v-for="(todo, index) in sortedTodos" :key="index" class="todo-item">
-                    <span
-                      class="todo-status"
-                      :class="{ completed: !openStatuses.has(todo.status || '') }"
-                    >{{ todo.status || "open" }}</span>
-                    <span>{{ todo.subject || todo.content || t("unnamedTodo") }}</span>
-                  </li>
-                </ul>
+            <div v-if="detail.todos.length || detail.edited_files.length" class="overview-grid">
+              <section v-if="detail.todos.length" class="section-card">
+                <div class="section-head">
+                  <h2 class="section-title">{{ t("todos") }}</h2>
+                  <span class="section-tag">{{ detail.todos.length }}</span>
+                </div>
+                <div class="list-rows">
+                  <div v-for="(todo, index) in sortedTodos" :key="index" class="list-row">
+                    <span class="todo-dot" :class="{ 'todo-dot--done': todoDone(todo) }"></span>
+                    <span class="list-row__label">{{
+                      todo.subject || todo.content || t("unnamedTodo")
+                    }}</span>
+                    <span class="todo-status">{{
+                      todoDone(todo) ? t("completed") : t("pending")
+                    }}</span>
+                  </div>
+                </div>
               </section>
-              <section v-if="detail.edited_files.length" class="content-section">
-                <h2 class="content-heading">{{ t("editedFiles") }}</h2>
-                <ul class="file-list">
-                  <li v-for="(file, index) in detail.edited_files" :key="index" class="file-item">
-                    <span class="file-path" :title="file.path || ''">{{ file.path || t("unknownPath") }}</span>
-                    <span v-if="(file.count || 1) > 1" class="file-count">×{{ file.count }}</span>
-                  </li>
-                </ul>
+              <section v-if="detail.edited_files.length" class="section-card">
+                <div class="section-head">
+                  <h2 class="section-title">{{ t("editedFiles") }}</h2>
+                  <span class="section-tag">{{ detail.edited_files.length }}</span>
+                </div>
+                <div class="list-rows">
+                  <div v-for="(file, index) in detail.edited_files" :key="index" class="list-row">
+                    <span class="list-row__label mono-path" :title="file.path || ''">{{
+                      shortPath(file.path)
+                    }}</span>
+                    <span class="list-row__count">×{{ file.count || 1 }}</span>
+                  </div>
+                </div>
               </section>
             </div>
-            <section v-if="detail.recent_tools.length" class="content-section">
-              <h2 class="content-heading">{{ t("recentTools") }}</h2>
-              <ul class="tool-list">
-                <li v-for="(tool, index) in [...detail.recent_tools].reverse()" :key="index" class="tool-item">
-                  <div class="tool-name">{{ tool.name }}</div>
-                  <div v-if="tool.detail" class="tool-detail">{{ tool.detail }}</div>
-                </li>
-              </ul>
+            <section v-if="detail.recent_tools.length" class="section-card">
+              <div class="section-head">
+                <h2 class="section-title">{{ t("recentTools") }}</h2>
+                <Icon name="terminal" size="sm" />
+              </div>
+              <div class="tool-chips">
+                <span
+                  v-for="(tool, index) in [...detail.recent_tools].reverse()"
+                  :key="index"
+                  class="tool-chip"
+                  :title="tool.detail"
+                >{{ tool.name }}</span>
+              </div>
             </section>
           </div>
 
@@ -273,26 +341,35 @@ watch(
           />
 
           <div v-else>
-            <p v-if="!detail.exchanges.length" class="muted-note">{{ t("noRecentTurns") }}</p>
-            <article v-for="(exchange, index) in detail.exchanges" :key="index" class="exchange exchange-user">
-              <template v-if="exchange.user">
-                <h2 class="exchange-label">
-                  {{ t("roleUser") }}
-                  <time>{{ formatDate(exchange.timestamp) }}</time>
+            <p v-if="!detail.exchanges.length" class="prose prose--muted">
+              {{ t("noRecentTurns") }}
+            </p>
+            <template v-for="(exchange, index) in detail.exchanges" :key="index">
+              <article v-if="exchange.user" class="turn turn--user">
+                <h2 class="turn-label">
+                  {{ t("roleUser") }} · {{ formatDate(exchange.timestamp) }}
                 </h2>
-                <ProseBlock :text="exchange.user" />
-              </template>
-              <div v-if="exchange.assistant.length" class="exchange-assistant">
-                <h2 class="exchange-label">{{ t("roleAssistant") }}</h2>
-                <ProseBlock v-for="(text, ai) in exchange.assistant" :key="ai" :text="text" />
-              </div>
-              <div v-if="exchangeTools(exchange.tools)" class="exchange-tools">
-                {{ exchangeTools(exchange.tools) }}
-              </div>
-            </article>
+                <div class="bubble bubble--user">
+                  <p class="bubble-text">{{ exchange.user }}</p>
+                </div>
+              </article>
+              <article v-if="exchange.assistant.length" class="turn">
+                <h2 class="turn-label">{{ t("roleAssistant") }}</h2>
+                <div
+                  v-for="(text, assistantIndex) in exchange.assistant"
+                  :key="assistantIndex"
+                  class="bubble bubble--assistant"
+                >
+                  <p class="bubble-text">{{ text }}</p>
+                </div>
+                <div v-if="exchangeTools(exchange.tools)" class="turn-tools">
+                  {{ t("toolsUsed") }}: {{ exchangeTools(exchange.tools) }}
+                </div>
+              </article>
+            </template>
           </div>
         </template>
       </div>
-    </article>
+    </div>
   </section>
 </template>

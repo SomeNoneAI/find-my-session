@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Reworked the `fms-ui` browser panel around the Apple-inspired prototype in
+  `fms_ui/prototype/apple.html`: an ambient desktop with a macOS-style window
+  (titlebar, traffic lights, ⌘K global search), a three-column library →
+  session list → detail layout, filter chips with popover menus, a segmented
+  detail view with sliding indicator, grouped session cards, a stats sheet,
+  and a stacked toast notification area. Search, filters, prompts, stats,
+  and session details use the same read-only local APIs as before.
+
 ## [0.2.1] - 2026-11-17
 
 ### Fixed

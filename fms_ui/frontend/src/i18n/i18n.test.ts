@@ -20,7 +20,7 @@ describe("i18n", () => {
     expect(getLocale()).toBe("zh-CN");
     expect(window.localStorage.getItem("fms-ui-locale")).toBe("zh-CN");
     expect(document.documentElement.lang).toBe("zh-CN");
-    expect(t("searchButton")).toBe("搜索");
+    expect(t("rescan")).toBe("重新扫描");
     expect(t("sessionCount", { count: 2, mode: t("metadataSearch") })).toBe(
       "2 个会话 · 元数据检索",
     );

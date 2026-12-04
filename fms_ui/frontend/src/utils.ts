@@ -81,6 +81,37 @@ export function shortPath(path: string | null | undefined): string {
   return "…/" + parts.slice(-2).join("/");
 }
 
+// Formal product names for the harness ids used in session data and API
+// responses; anything without an entry displays the raw id.
+const HARNESS_LABELS: Record<string, string> = {
+  antigravity: "Antigravity",
+  "antigravity-cli": "Antigravity CLI",
+  "claude-code": "Claude Code",
+  cline: "Cline",
+  "codearts-agent": "CodeArts Agent",
+  "codebuddy-cn": "CodeBuddy CN",
+  codex: "Codex",
+  cursor: "Cursor",
+  deepseek: "DeepSeek",
+  "gemini-cli": "Gemini CLI",
+  "grok-build": "Grok Build",
+  "kimi-code": "Kimi Code",
+  "minimax-code": "MiniMax Code",
+  omp: "Oh My Pi",
+  opencode: "OpenCode",
+  pi: "Pi",
+  qoder: "Qoder",
+  "qoder-cn": "Qoder CN",
+  qwen: "Qwen Code",
+  workbuddy: "WorkBuddy",
+  "workbuddy-cn": "WorkBuddy CN",
+  zcode: "ZCode",
+};
+
+export function harnessLabel(name: string): string {
+  return HARNESS_LABELS[name] ?? name;
+}
+
 export async function copyText(text: string): Promise<void> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -103,5 +134,5 @@ export async function copyText(text: string): Promise<void> {
 }
 
 export function isFoldable(text: string): boolean {
-  return (text || "").length > 900 || (text || "").split("\n").length > 12;
+  return (text || "").length > 240 || (text || "").split("\n").length > 6;
 }

@@ -42,7 +42,7 @@ describe("StatsPanel", () => {
     const wrapper = mount(StatsPanel);
     await flushPromises();
     const text = wrapper.text();
-    expect(text).toContain("opencode");
+    expect(text).toContain("OpenCode");
     expect(text).toContain("13,810,605");
     expect(text).toContain("34.7775");
   });
