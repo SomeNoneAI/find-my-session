@@ -13,6 +13,94 @@ from cli_support import (
 )
 
 
+def _rewrite_wire_with_loop_events(path: Path, mode: str) -> None:
+    records = [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    rewritten = []
+    message_number = 0
+    turn_id = "synthetic-turn"
+    for record in records:
+        record_type = record.get("type")
+        if record_type == "metadata" and mode == "new_only":
+            record["min_protocol_version"] = "1.5"
+        if record_type == "turn.prompt":
+            turn_id = str(record.get("turnId") or turn_id)
+        if record_type != "agent.message.appended":
+            rewritten.append(record)
+            continue
+
+        message = record.get("message") or {}
+        body = message.get("message") or {}
+        if body.get("role") != "assistant":
+            if mode.startswith("dual"):
+                rewritten.append(record)
+            continue
+
+        message_number += 1
+        step_id = "synthetic-step-%d" % message_number
+        message_id = "synthetic-message-%d" % message_number
+        timestamp = record.get("time")
+        rewritten.append(
+            {
+                "type": "context.append_loop_event",
+                "time": timestamp,
+                "agentId": "main",
+                "event": {
+                    "type": "step.begin",
+                    "uuid": step_id,
+                    "turnId": turn_id,
+                    "step": message_number,
+                },
+            }
+        )
+        for block in body.get("content") or []:
+            if block.get("type") not in ("text", "think"):
+                continue
+            rewritten.append(
+                {
+                    "type": "context.append_loop_event",
+                    "time": timestamp,
+                    "agentId": "main",
+                    "event": {
+                        "type": "content.part",
+                        "uuid": "synthetic-part-%d" % message_number,
+                        "stepUuid": step_id,
+                        "turnId": turn_id,
+                        "step": message_number,
+                        "part": block,
+                    },
+                }
+            )
+        if mode == "dual_old_before_step_end":
+            message.setdefault("meta", {})["messageId"] = message_id
+            rewritten.append(record)
+        rewritten.append(
+            {
+                "type": "context.append_loop_event",
+                "time": timestamp,
+                "agentId": "main",
+                "event": {
+                    "type": "step.end",
+                    "uuid": step_id,
+                    "turnId": turn_id,
+                    "step": message_number,
+                    "messageId": message_id,
+                    "finishReason": "stop",
+                },
+            }
+        )
+        if mode == "dual":
+            message.setdefault("meta", {})["messageId"] = message_id
+            rewritten.append(record)
+
+    path.write_text(
+        "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in rewritten),
+        encoding="utf-8",
+    )
+
+
 class KimiCodeTests(FixtureTestCase):
     def wire_path(self, session_id: str) -> Path:
         return next(
@@ -261,6 +349,75 @@ class KimiCodeTests(FixtureTestCase):
             "hidden reasoning",
             json.dumps([exchange["assistant"] for exchange in data["exchanges"]]),
         )
+
+    def test_show_loop_content_part_compatibility(self) -> None:
+        expected = [
+            ["Started by inspecting the parser."],
+            ["Updated the digest renderer."],
+            ["Added a regression test and checked the output. deep-only-needle"],
+            [],
+            ["The token budget is capped at 20k characters."],
+        ]
+        code, out, err = self.run_cli(
+            "show",
+            "kimi-code:e5f6a7b8",
+            "--format",
+            "json",
+            "--messages",
+            "5",
+        )
+        self.assertEqual(code, 0, err)
+        original = json.loads(out)
+        self.assertEqual(
+            [exchange["assistant"] for exchange in original["exchanges"]],
+            expected,
+        )
+
+        for mode in (
+            "new_only",
+            "new_only_legacy_metadata",
+            "dual",
+            "dual_old_before_step_end",
+        ):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(
+                prefix="fms-kimi-loop-events-"
+            ) as raw:
+                home = _copy_fixture_home(
+                    FIXTURE_KIMI_HOME, Path(raw) / "kimi-home"
+                )
+                wire = next(
+                    home.glob(
+                        "sessions/*/session_%s/agents/main/wire.jsonl" % SESSION_E
+                    )
+                )
+                _rewrite_wire_with_loop_events(wire, mode)
+                code, out, err = self.run_cli(
+                    "show",
+                    "kimi-code:e5f6a7b8",
+                    "--format",
+                    "json",
+                    "--messages",
+                    "5",
+                    kimi_home=home,
+                )
+                self.assertEqual(code, 0, err)
+                data = json.loads(out)
+                self.assertEqual(
+                    [exchange["assistant"] for exchange in data["exchanges"]],
+                    expected,
+                )
+                self.assertNotIn(
+                    "hidden reasoning",
+                    json.dumps([exchange["assistant"] for exchange in data["exchanges"]]),
+                )
+
+                code, out, err = self.run_cli(
+                    "show", "kimi-code:e5f6a7b8", kimi_home=home
+                )
+                self.assertEqual(code, 0, err)
+                self.assertEqual(
+                    out.count("The token budget is capped at 20k characters."), 1
+                )
 
     def test_show_archived_and_by_path(self) -> None:
         code, out, err = self.run_cli("show", "kimi-code:f6a7b8c9")

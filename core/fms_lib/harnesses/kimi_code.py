@@ -647,6 +647,7 @@ class KimiCodeAdapter(HarnessAdapter):
         started = summary.started
         updated = summary.updated
         turn_count = 0
+        loop_text_found = False
 
         def append_current() -> None:
             nonlocal current
@@ -655,6 +656,14 @@ class KimiCodeAdapter(HarnessAdapter):
             if current.user_text or current.assistant_texts or current.tools:
                 exchanges.append(current)
             current = None
+
+        def append_assistant_text(text: str, timestamp: Optional[datetime]) -> None:
+            nonlocal current
+            if current is None:
+                current = Exchange(timestamp=timestamp)
+            current.assistant_texts.append(block_text(text, MAX_ASSISTANT_CHARS))
+            if len(current.assistant_texts) > 3:
+                current.assistant_texts = current.assistant_texts[-3:]
 
         for record in iter_file_records(wire):
             record_type = record.get("type")
@@ -683,6 +692,23 @@ class KimiCodeAdapter(HarnessAdapter):
                     first_prompt = cleaned
                 continue
 
+            if record_type == "context.append_loop_event":
+                event = record.get("event")
+                if not isinstance(event, dict):
+                    continue
+                event_type = event.get("type")
+                if event_type != "content.part":
+                    continue
+                part = event.get("part")
+                if not isinstance(part, dict) or part.get("type") != "text":
+                    continue
+                text_value = part.get("text")
+                if not isinstance(text_value, str) or not text_value.strip():
+                    continue
+                loop_text_found = True
+                append_assistant_text(text_value, timestamp)
+                continue
+
             if record_type == "agent.message.appended":
                 message = record.get("message")
                 if not isinstance(message, dict):
@@ -691,7 +717,7 @@ class KimiCodeAdapter(HarnessAdapter):
                 if not isinstance(body, dict) or body.get("role") != "assistant":
                     continue
                 content = body.get("content")
-                if isinstance(content, list):
+                if isinstance(content, list) and not loop_text_found:
                     for block in content:
                         if not isinstance(block, dict):
                             continue
@@ -700,13 +726,7 @@ class KimiCodeAdapter(HarnessAdapter):
                         text_value = block.get("text")
                         if not isinstance(text_value, str) or not text_value.strip():
                             continue
-                        if current is None:
-                            current = Exchange(timestamp=timestamp)
-                        current.assistant_texts.append(
-                            block_text(text_value, MAX_ASSISTANT_CHARS)
-                        )
-                        if len(current.assistant_texts) > 3:
-                            current.assistant_texts = current.assistant_texts[-3:]
+                        append_assistant_text(text_value, timestamp)
                 for call in body.get("toolCalls") or []:
                     if not isinstance(call, dict):
                         continue

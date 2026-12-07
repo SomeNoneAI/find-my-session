@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Read Kimi Code assistant text from current `context.append_loop_event` /
+  `content.part` wire records while preserving legacy `agent.message.appended`
+  sessions. Dual-written transcripts use the loop text once and still retain
+  legacy tool calls, so `show` no longer omits or duplicates final responses.
+
 ## [0.2.2] - 2026-12-04
 
 ### Added
